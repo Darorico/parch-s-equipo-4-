@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 import mx.itson.parchis.dtos.ColorFicha;
+import mx.itson.parchis.dtos.InicioPartidaDTO;
 import mx.itson.parchis.dtos.JugadorDTO;
 import mx.itson.parchis.fabricarsala.FabricaSala;
 import mx.itson.parchis.interfaces.IFachadaSala;
@@ -60,6 +61,49 @@ public class ControlSala {
         return fachada.obtenerJugadores().size() >= IFachadaSala.MAX_JUGADORES;
     }
 
+    // ---------- CU-02 Iniciar partida ----------
+
+    /**
+     * El jugador de esta computadora confirma que esta listo.
+     *
+     * @throws SalaException A1 esta computadora no tiene jugador en la sala, A2 la partida ya inicio
+     */
+    public void confirmarListo() throws SalaException {
+        if (jugadorLocal == null) {
+            throw new SalaException(Motivo.NO_REGISTRADO,
+                    "No estas registrado en la sala. Registrate antes de confirmar.");
+        }
+        fachada.confirmarListo(jugadorLocal.getNombre());
+    }
+
+    /** El jugador indicado ya confirmo que esta listo. */
+    public boolean estaListo(JugadorDTO jugador) {
+        return jugador != null && fachada.obtenerJugadoresListos().contains(jugador);
+    }
+
+    /** El jugador de esta computadora ya confirmo que esta listo. */
+    public boolean localListo() {
+        return estaListo(jugadorLocal);
+    }
+
+    public List<JugadorDTO> obtenerJugadoresListos() {
+        return fachada.obtenerJugadoresListos();
+    }
+
+    /** @return el orden de turnos de la partida, o null si todavia no inicia */
+    public InicioPartidaDTO obtenerInicioPartida() {
+        return fachada.obtenerInicioPartida();
+    }
+
+    public boolean partidaIniciada() {
+        return fachada.obtenerInicioPartida() != null;
+    }
+
+    /** Hay suficientes jugadores registrados para que la partida pueda iniciar. */
+    public boolean hayJugadoresSuficientes() {
+        return fachada.obtenerJugadores().size() >= IFachadaSala.MIN_JUGADORES;
+    }
+
     public List<SalaException> registrosPerdidos() {
         List<SalaException> avisos = new ArrayList<>();
         if (jugadorLocal == null) {
@@ -67,7 +111,11 @@ public class ControlSala {
         }
         List<JugadorDTO> enSala = fachada.obtenerJugadores();
         if (!enSala.contains(jugadorLocal)) {
-            avisos.add(motivoDeSalida(jugadorLocal, enSala));
+            avisos.add(partidaIniciada()
+                    ? new SalaException(Motivo.PARTIDA_INICIADA, "\"" + jugadorLocal.getNombre()
+                            + "\" salio de la sala: la partida inicio en las otras computadoras antes"
+                            + " de que llegara tu registro")
+                    : motivoDeSalida(jugadorLocal, enSala));
             jugadorLocal = null;
         }
         return avisos;

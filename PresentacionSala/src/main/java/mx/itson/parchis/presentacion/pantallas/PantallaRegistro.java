@@ -53,6 +53,8 @@ public class PantallaRegistro extends JFrame {
 
 
     private List<JugadorDTO> mostrados = List.of();
+    /** CU-02: si la pantalla ya muestra que la partida inicio. */
+    private boolean iniciadaMostrada = false;
 
     private final Timer revision = new Timer(REVISION_MS, e -> revisarSala());
 
@@ -132,7 +134,10 @@ public class PantallaRegistro extends JFrame {
             switch (ex.getMotivo()) {
                 case DATOS_INCOMPLETOS, NOMBRE_REPETIDO -> txtNombre.requestFocusInWindow();
                 case COLOR_OCUPADO -> cmbColor.requestFocusInWindow();
-                case SALA_LLENA -> btnRegistrar.setEnabled(false);
+                case SALA_LLENA, PARTIDA_INICIADA -> btnRegistrar.setEnabled(false);
+                default -> {
+                    // los demas motivos no aplican al registro
+                }
             }
             refrescarJugadores();
         } catch (RuntimeException ex) {
@@ -148,7 +153,7 @@ public class PantallaRegistro extends JFrame {
     }
 
     private void revisarSala() {
-        if (!control.obtenerJugadores().equals(mostrados)) {
+        if (!control.obtenerJugadores().equals(mostrados) || control.partidaIniciada() != iniciadaMostrada) {
             refrescarJugadores();
         }
         List<SalaException> avisos = control.registrosPerdidos();
@@ -169,7 +174,13 @@ public class PantallaRegistro extends JFrame {
             cmbColor.setSelectedItem(libres.get(0));
         }
 
-        btnRegistrar.setEnabled(!control.salaLlena());
+        // CU-02: cuando la partida inicia, la sala se cierra
+        boolean iniciada = control.partidaIniciada();
+        iniciadaMostrada = iniciada;
+        btnRegistrar.setEnabled(!control.salaLlena() && !iniciada);
+        if (iniciada) {
+            mostrarError("La partida ya inicio. Ya no se pueden registrar jugadores.");
+        }
         cmbColor.repaint();
     }
 
