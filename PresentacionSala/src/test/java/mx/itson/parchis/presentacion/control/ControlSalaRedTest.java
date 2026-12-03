@@ -12,10 +12,6 @@ import mx.itson.parchis.interfaces.SalaException;
 import mx.itson.parchis.interfaces.SalaException.Motivo;
 import org.junit.jupiter.api.Test;
 
-/**
- * Pruebas del aviso que ve el jugador cuando su registro pierde contra uno más antiguo
- * hecho en otra computadora (P2P). Una fachada falsa simula lo que llega por la red.
- */
 class ControlSalaRedTest {
 
     private final SalaEnRed sala = new SalaEnRed();
@@ -59,20 +55,27 @@ class ControlSalaRedTest {
     }
 
     @Test
+    void trasPerderSuLugarLaComputadoraPuedeRegistrarOtroJugador() throws SalaException {
+        control.registrarJugador("Ana", ColorFicha.ROJO, 1);
+        sala.llegaDeOtraComputadora(new JugadorDTO("ana", ColorFicha.AZUL, 2));
+
+        control.registrosPerdidos();
+
+        assertTrue(!control.tieneJugadorLocal());
+        control.registrarJugador("Ana2", ColorFicha.ROJO, 1);
+        assertTrue(control.tieneJugadorLocal());
+    }
+
+    @Test
     void soloSeAvisaDeLosJugadoresDeEstaComputadora() throws SalaException {
         sala.agregarRemoto(new JugadorDTO("Beto", ColorFicha.AZUL, 2));
         control.registrarJugador("Ana", ColorFicha.ROJO, 1);
 
-        // Beto, que es de otra computadora, pierde contra Carla: aquí no se avisa nada.
         sala.llegaDeOtraComputadora(new JugadorDTO("Carla", ColorFicha.AZUL, 3));
 
         assertTrue(control.registrosPerdidos().isEmpty());
     }
 
-    /**
-     * Fachada falsa: registra como la real y deja simular un registro más antiguo que llega
-     * de otro peer y saca a quien tenga el mismo nombre o el mismo color.
-     */
     private static final class SalaEnRed implements IFachadaSala {
 
         private final List<JugadorDTO> jugadores = new ArrayList<>();
