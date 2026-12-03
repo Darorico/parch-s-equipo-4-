@@ -1,0 +1,215 @@
+package mx.itson.parchis.presentacion.pantallas;
+
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.GridLayout;
+import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.JButton;
+import javax.swing.JComponent;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
+import javax.swing.Timer;
+import mx.itson.parchis.dtos.EstadoPartidaDTO;
+import mx.itson.parchis.dtos.JugadorDTO;
+import mx.itson.parchis.interfaces.partida.PartidaException;
+import mx.itson.parchis.presentacion.componentes.AvatarIcono;
+import mx.itson.parchis.presentacion.componentes.DadoIcono;
+import mx.itson.parchis.presentacion.componentes.TableroPanel;
+import mx.itson.parchis.presentacion.control.ControlPartida;
+import mx.itson.parchis.presentacion.recursos.PaletaFichas;
+
+public class PantallaTablero extends JFrame {
+
+    private static final int REVISION_MS = 250;
+    private static final int ANCHO_LATERAL = 270;
+    private static final int TAMANO_AVATAR = 44;
+    private static final int TAMANO_DADO = 64;
+
+    private final ControlPartida control;
+    private final TableroPanel tablero = new TableroPanel(this::alElegirFicha);
+    private final JPanel panelJugadores = new JPanel(new GridLayout(0, 1, 0, 6));
+    private final JLabel lblTurno = new JLabel(" ");
+    private final JLabel lblDado = new JLabel(new DadoIcono(0, TAMANO_DADO));
+    private final JButton btnLanzar = new JButton("Lanzar dado");
+    private final JLabel lblMensaje = new JLabel(" ");
+    private final JLabel lblAyuda = new JLabel(" ");
+    private final JLabel lblError = new JLabel(" ");
+    private final Timer revision = new Timer(REVISION_MS, e -> refrescar());
+
+    private EstadoPartidaDTO mostrado;
+    private boolean ganadorAvisado;
+
+    public PantallaTablero(ControlPartida control) {
+        this.control = control;
+        construirPantalla();
+        refrescar();
+        pack();
+        setMinimumSize(getSize());
+        revision.start();
+    }
+
+    private void construirPantalla() {
+        setTitle("Parchis en red - Partida");
+        setDefaultCloseOperation(EXIT_ON_CLOSE);
+
+        JPanel raiz = new JPanel(new BorderLayout(16, 0));
+        raiz.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+        tablero.setBorder(BorderFactory.createLineBorder(Color.GRAY));
+        raiz.add(tablero, BorderLayout.CENTER);
+
+        JPanel lateral = new JPanel();
+        lateral.setLayout(new BoxLayout(lateral, BoxLayout.Y_AXIS));
+        lateral.setPreferredSize(new Dimension(ANCHO_LATERAL, 1));
+
+        JLabel titulo = new JLabel("Jugadores");
+        titulo.setFont(titulo.getFont().deriveFont(Font.BOLD, 16f));
+        agregar(lateral, titulo);
+        lateral.add(Box.createVerticalStrut(6));
+        agregar(lateral, panelJugadores);
+        lateral.add(Box.createVerticalStrut(16));
+
+        lblTurno.setFont(lblTurno.getFont().deriveFont(Font.BOLD, 15f));
+        agregar(lateral, lblTurno);
+        lateral.add(Box.createVerticalStrut(8));
+
+        JPanel filaDado = new JPanel(new BorderLayout(12, 0));
+        filaDado.add(lblDado, BorderLayout.WEST);
+        btnLanzar.setFont(btnLanzar.getFont().deriveFont(Font.BOLD, 15f));
+        btnLanzar.addActionListener(e -> alLanzarDado());
+        filaDado.add(btnLanzar, BorderLayout.CENTER);
+        agregar(lateral, filaDado);
+        lateral.add(Box.createVerticalStrut(12));
+
+        agregar(lateral, lblMensaje);
+        lateral.add(Box.createVerticalStrut(6));
+        lblAyuda.setForeground(Color.DARK_GRAY);
+        agregar(lateral, lblAyuda);
+        lateral.add(Box.createVerticalStrut(6));
+        lblError.setForeground(Color.RED);
+        agregar(lateral, lblError);
+        lateral.add(Box.createVerticalGlue());
+
+        raiz.add(lateral, BorderLayout.EAST);
+        getContentPane().add(raiz);
+        getRootPane().setDefaultButton(btnLanzar);
+    }
+
+    private static void agregar(JPanel lateral, JComponent c) {
+        c.setAlignmentX(LEFT_ALIGNMENT);
+        c.setMaximumSize(new Dimension(ANCHO_LATERAL, c.getMaximumSize().height));
+        lateral.add(c);
+    }
+
+    private void refrescar() {
+        EstadoPartidaDTO estado = control.obtenerEstado();
+        if (estado.equals(mostrado)) {
+            return;
+        }
+        mostrado = estado;
+        tablero.setEstado(estado);
+        mostrarJugadores(estado);
+
+        JugadorDTO enTurno = estado.jugador(estado.turno());
+        if (estado.ganador() != null) {
+            lblTurno.setText("Ganó " + estado.jugador(estado.ganador()).getNombre());
+            lblTurno.setForeground(PaletaFichas.de(estado.ganador()));
+        } else {
+            lblTurno.setText(estado.esMiTurno() ? "Es tu turno" : "Turno de " + enTurno.getNombre());
+            lblTurno.setForeground(PaletaFichas.de(estado.turno()));
+        }
+        lblDado.setIcon(new DadoIcono(estado.ultimoValor(), TAMANO_DADO));
+        btnLanzar.setEnabled(estado.puedoTirar());
+        lblMensaje.setText(html(estado.mensaje()));
+        lblAyuda.setText(html(textoAyuda(estado)));
+
+        if (estado.ganador() != null && !ganadorAvisado) {
+            ganadorAvisado = true;
+            String texto = estado.ganador() == estado.miColor()
+                    ? "¡Ganaste la partida!"
+                    : "Ganó " + estado.jugador(estado.ganador()).getNombre() + ".";
+            SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(this, texto,
+                    "Parchis en red - Fin de la partida", JOptionPane.INFORMATION_MESSAGE));
+        }
+    }
+
+    private static String textoAyuda(EstadoPartidaDTO estado) {
+        if (!estado.esMiTurno()) {
+            return " ";
+        }
+        if (estado.puedoTirar()) {
+            return "Presiona \"Lanzar dado\".";
+        }
+        return "Haz clic en una de tus fichas marcadas para moverla.";
+    }
+
+    private void mostrarJugadores(EstadoPartidaDTO estado) {
+        panelJugadores.removeAll();
+        for (JugadorDTO j : estado.jugadores()) {
+            panelJugadores.add(filaJugador(j, estado));
+        }
+        panelJugadores.revalidate();
+        panelJugadores.repaint();
+    }
+
+    private JPanel filaJugador(JugadorDTO j, EstadoPartidaDTO estado) {
+        Color color = PaletaFichas.de(j.getColor());
+        boolean enTurno = estado.ganador() == null && j.getColor() == estado.turno();
+        JPanel fila = new JPanel(new BorderLayout(10, 0));
+        fila.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(enTurno ? color : Color.LIGHT_GRAY, enTurno ? 3 : 1),
+                BorderFactory.createEmptyBorder(4, 6, 4, 8)));
+        fila.add(new JLabel(new AvatarIcono(j.getAvatar(), color, TAMANO_AVATAR)), BorderLayout.WEST);
+
+        boolean soyYo = j.getColor() == estado.miColor();
+        JLabel nombre = new JLabel("<html><b>" + escapar(j.getNombre()) + (soyYo ? " (tú)" : "") + "</b><br>"
+                + PaletaFichas.nombre(j.getColor()) + (enTurno ? " - turno" : "") + "</html>");
+        fila.add(nombre, BorderLayout.CENTER);
+
+        JLabel meta = new JLabel("<html><center>En meta<br><b>" + estado.fichasEnMeta(j.getColor())
+                + " / 4</b></center></html>", SwingConstants.CENTER);
+        fila.add(meta, BorderLayout.EAST);
+        return fila;
+    }
+
+    private void alLanzarDado() {
+        try {
+            control.lanzarDado();
+            lblError.setText(" ");
+        } catch (PartidaException ex) {
+            lblError.setText(html(ex.getMessage()));
+        }
+        refrescar();
+    }
+
+    private void alElegirFicha(int numero) {
+        try {
+            control.moverFicha(numero);
+            lblError.setText(" ");
+        } catch (PartidaException ex) {
+            lblError.setText(html(ex.getMessage()));
+        }
+        refrescar();
+    }
+
+    private static String html(String texto) {
+        return "<html><div style='width:" + (ANCHO_LATERAL - 20) + "px'>" + escapar(texto) + "</div></html>";
+    }
+
+    private static String escapar(String s) {
+        return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+    }
+
+    @Override
+    public void dispose() {
+        revision.stop();
+        super.dispose();
+    }
+}

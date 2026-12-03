@@ -187,9 +187,13 @@ public class PantallaSalaEspera extends JFrame {
         String mensaje = "La partida inicio.\n\n"
                 + (empiezoYo ? "Te toca el primer turno." : "Empieza " + inicio.getJugadorInicial().getNombre() + ".")
                 + "\n\nOrden de turnos (sentido horario):\n" + ordenTexto(inicio, "\n");
+        control.obtenerControlPartida();
         // invokeLater: el aviso no detiene el refresco de la pantalla
-        javax.swing.SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(this, mensaje,
-                "Parchis en red - Inicio de partida", JOptionPane.INFORMATION_MESSAGE));
+        javax.swing.SwingUtilities.invokeLater(() -> {
+            JOptionPane.showMessageDialog(this, mensaje,
+                    "Parchis en red - Inicio de partida", JOptionPane.INFORMATION_MESSAGE);
+            navegador.ir(Destino.TABLERO);
+        });
     }
 
     private static String ordenTexto(InicioPartidaDTO inicio, String separador) {

@@ -8,5 +8,6 @@ public enum Destino {
     /** Pantalla 01: el jugador escribe su nombre y elige color y avatar (CU-01). */
     REGISTRO,
     /** Pantalla 02: el jugador ya está registrado y espera a los demás. */
-    SALA_ESPERA
+    SALA_ESPERA,
+    TABLERO
 }

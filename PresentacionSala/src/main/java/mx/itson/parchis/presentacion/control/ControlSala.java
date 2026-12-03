@@ -8,6 +8,7 @@ import java.util.stream.Collectors;
 import mx.itson.parchis.dtos.ColorFicha;
 import mx.itson.parchis.dtos.InicioPartidaDTO;
 import mx.itson.parchis.dtos.JugadorDTO;
+import mx.itson.parchis.fabricarsala.FabricaPartida;
 import mx.itson.parchis.fabricarsala.FabricaSala;
 import mx.itson.parchis.interfaces.IFachadaSala;
 import mx.itson.parchis.interfaces.SalaException;
@@ -18,6 +19,7 @@ public class ControlSala {
 
     private final IFachadaSala fachada;
     private JugadorDTO jugadorLocal;
+    private ControlPartida controlPartida;
 
     public ControlSala(IFachadaSala fachada) {
         this.fachada = fachada;
@@ -97,6 +99,17 @@ public class ControlSala {
 
     public boolean partidaIniciada() {
         return fachada.obtenerInicioPartida() != null;
+    }
+
+    public synchronized ControlPartida obtenerControlPartida() {
+        if (controlPartida == null) {
+            InicioPartidaDTO inicio = obtenerInicioPartida();
+            if (inicio == null || jugadorLocal == null) {
+                throw new IllegalStateException("La partida todavia no inicia.");
+            }
+            controlPartida = new ControlPartida(FabricaPartida.crearFachada(fachada, inicio, jugadorLocal));
+        }
+        return controlPartida;
     }
 
     /** Hay suficientes jugadores registrados para que la partida pueda iniciar. */

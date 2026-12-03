@@ -6,6 +6,7 @@ import mx.itson.parchis.presentacion.navegacion.Destino;
 import mx.itson.parchis.presentacion.navegacion.Navegador;
 import mx.itson.parchis.presentacion.pantallas.PantallaRegistro;
 import mx.itson.parchis.presentacion.pantallas.PantallaSalaEspera;
+import mx.itson.parchis.presentacion.pantallas.PantallaTablero;
 public final class FabricaPantallas {
 
     /**
@@ -18,6 +19,7 @@ public final class FabricaPantallas {
         return switch (destino) {
             case REGISTRO -> new PantallaRegistro(control, navegador, aviso);
             case SALA_ESPERA -> new PantallaSalaEspera(control, navegador);
+            case TABLERO -> new PantallaTablero(control.obtenerControlPartida());
         };
     }
 }
