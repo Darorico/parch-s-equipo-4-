@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.ArrayList;
 import java.util.List;
 import mx.itson.parchis.dtos.ColorFicha;
+import mx.itson.parchis.dtos.InicioPartidaDTO;
 import mx.itson.parchis.dtos.JugadorDTO;
 import mx.itson.parchis.interfaces.IFachadaSala;
 import mx.itson.parchis.interfaces.SalaException;
@@ -89,6 +90,21 @@ class ControlSalaRedTest {
         @Override
         public List<JugadorDTO> obtenerJugadores() {
             return List.copyOf(jugadores);
+        }
+
+        @Override
+        public void confirmarListo(String nombre) {
+            // Estas pruebas no usan el CU-02
+        }
+
+        @Override
+        public List<JugadorDTO> obtenerJugadoresListos() {
+            return List.of();
+        }
+
+        @Override
+        public InicioPartidaDTO obtenerInicioPartida() {
+            return null;
         }
 
         void agregarRemoto(JugadorDTO jugador) {

@@ -2,8 +2,10 @@ package mx.itson.parchis.sala;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import mx.itson.parchis.p2p.IReceptorMensajes;
@@ -19,6 +21,8 @@ import mx.itson.parchis.p2p.Peer;
  *       así llega a todos aunque no estén conectados directamente entre sí.</li>
  *   <li>Cuando se conecta un peer (por ejemplo, uno que arrancó tarde), se le mandan
  *       todos los registros conocidos para que su sala quede igual.</li>
+ *   <li>CU-02: igual que los registros viajan las confirmaciones "Listo" (LISTO) y el aviso
+ *       de que la partida inicio (INICIO), asi todos los peers arrancan la misma partida.</li>
  * </ul>
  *
  * Cada registro se procesa una sola vez: los repetidos (por el reenvío) se ignoran.
@@ -33,6 +37,10 @@ final class SincronizadorSala implements IReceptorMensajes {
     private final String id;
     /** Todos los registros que este peer ya conoce (propios y recibidos). */
     private final Set<RegistroRed> conocidos = ConcurrentHashMap.newKeySet();
+    /** CU-02: confirmaciones "Listo" que este peer ya conoce (propias y recibidas). */
+    private final Set<ListoRed> listosConocidos = ConcurrentHashMap.newKeySet();
+    /** CU-02: aviso de inicio de la partida, cuando ya se conoce. */
+    private final AtomicReference<InicioRed> inicioConocido = new AtomicReference<>();
     private Peer peer;
 
     SincronizadorSala(FachadaSala fachada, String id) {
@@ -86,6 +94,24 @@ final class SincronizadorSala implements IReceptorMensajes {
         peer.difundir(registro.aTexto());
     }
 
+    /** CU-02: registra como conocidas las confirmaciones que ya habia antes de conectarse. */
+    void conocerListos(Map<String, Integer> listos) {
+        listos.forEach((nombre, numero) -> listosConocidos.add(new ListoRed(nombre, numero)));
+    }
+
+    /** CU-02: difunde a los demas peers la confirmacion "Listo" de un jugador de aqui. */
+    void difundirListo(ListoRed listo) {
+        listosConocidos.add(listo);
+        peer.difundir(listo.aTexto());
+    }
+
+    /** CU-02: avisa a los demas peers que la partida inicio y con que orden de turnos. */
+    void difundirInicio(InicioRed inicio) {
+        if (inicioConocido.compareAndSet(null, inicio)) {
+            peer.difundir(inicio.aTexto());
+        }
+    }
+
     int getPuerto() {
         return peer.getPuerto();
     }
@@ -100,16 +126,35 @@ final class SincronizadorSala implements IReceptorMensajes {
 
     @Override
     public void mensajeRecibido(Mensaje mensaje) {
-        RegistroRed registro = RegistroRed.deTexto(mensaje.getContenido());
-        if (registro == null) {
-            LOG.fine(() -> "Mensaje ignorado: " + mensaje);
+        String contenido = mensaje.getContenido();
+        RegistroRed registro = RegistroRed.deTexto(contenido);
+        if (registro != null) {
+            if (conocidos.add(registro)) {
+                // Es nuevo: se aplica aquí y se reenvía para que llegue a todos los peers.
+                fachada.aplicarRegistroRemoto(registro);
+                peer.difundir(registro.aTexto());
+            }
             return;
         }
-        if (conocidos.add(registro)) {
-            // Es nuevo: se aplica aquí y se reenvía para que llegue a todos los peers.
-            fachada.aplicarRegistroRemoto(registro);
-            peer.difundir(registro.aTexto());
+        ListoRed listo = ListoRed.deTexto(contenido);
+        if (listo != null) {
+            if (listosConocidos.add(listo)) {
+                // CU-02: confirmacion nueva; se aplica aqui y se reenvia.
+                fachada.aplicarListoRemoto(listo);
+                peer.difundir(listo.aTexto());
+            }
+            return;
         }
+        InicioRed inicio = InicioRed.deTexto(contenido);
+        if (inicio != null) {
+            // CU-02: si este peer aun no iniciaba, se queda con el inicio del aviso y lo reenvia.
+            fachada.aplicarInicioRemoto(inicio);
+            if (inicioConocido.compareAndSet(null, inicio)) {
+                peer.difundir(inicio.aTexto());
+            }
+            return;
+        }
+        LOG.fine(() -> "Mensaje ignorado: " + mensaje);
     }
 
     @Override
@@ -118,6 +163,13 @@ final class SincronizadorSala implements IReceptorMensajes {
         // Al recién llegado se le pasa todo lo que ya se conoce; los demás lo ignoran por repetido.
         for (RegistroRed registro : conocidos) {
             peer.difundir(registro.aTexto());
+        }
+        for (ListoRed listo : listosConocidos) {
+            peer.difundir(listo.aTexto());
+        }
+        InicioRed inicio = inicioConocido.get();
+        if (inicio != null) {
+            peer.difundir(inicio.aTexto());
         }
     }
 

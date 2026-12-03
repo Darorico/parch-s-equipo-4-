@@ -14,7 +14,11 @@ public class SalaException extends Exception {
         /** A3: otro jugador ya usa ese color. */
         COLOR_OCUPADO,
         /** A3: ya hay 4 jugadores en la sala. */
-        SALA_LLENA
+        SALA_LLENA,
+        /** CU-02 A1: quien confirma "Listo" no esta registrado en la sala. */
+        NO_REGISTRADO,
+        /** CU-02 A2: la partida ya inicio; la sala ya no acepta registros ni confirmaciones. */
+        PARTIDA_INICIADA
     }
 
     private final Motivo motivo;

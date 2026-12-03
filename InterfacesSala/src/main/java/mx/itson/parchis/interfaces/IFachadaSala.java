@@ -1,6 +1,7 @@
 package mx.itson.parchis.interfaces;
 
 import java.util.List;
+import mx.itson.parchis.dtos.InicioPartidaDTO;
 import mx.itson.parchis.dtos.JugadorDTO;
 
 /**
@@ -28,4 +29,29 @@ public interface IFachadaSala {
      * @return los jugadores registrados en la sala, en orden de registro
      */
     List<JugadorDTO> obtenerJugadores();
+
+    /** Minimo de jugadores registrados para poder iniciar la partida (CU-02). */
+    int MIN_JUGADORES = 2;
+
+    /**
+     * CU-02 Iniciar partida: el jugador confirma que esta listo.
+     *
+     * Cuando hay al menos MIN_JUGADORES registrados y todos confirmaron, la partida inicia
+     * sola: se elige al azar quien empieza y los turnos siguen en sentido horario.
+     * Confirmar dos veces no es error: el jugador ya estaba listo.
+     *
+     * @param nombre nombre del jugador que confirma
+     * @throws SalaException A1 el jugador no esta en la sala, A2 la partida ya inicio
+     */
+    void confirmarListo(String nombre) throws SalaException;
+
+    /**
+     * @return los jugadores de la sala que ya confirmaron que estan listos, en orden de registro
+     */
+    List<JugadorDTO> obtenerJugadoresListos();
+
+    /**
+     * @return el orden de turnos de la partida, o null si la partida todavia no inicia
+     */
+    InicioPartidaDTO obtenerInicioPartida();
 }

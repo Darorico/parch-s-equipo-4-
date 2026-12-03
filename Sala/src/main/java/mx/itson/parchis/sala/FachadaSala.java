@@ -1,11 +1,13 @@
 package mx.itson.parchis.sala;
 
 import java.io.IOException;
+import java.security.SecureRandom;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.UUID;
 import mx.itson.parchis.bos.PerfilBO;
+import mx.itson.parchis.dtos.InicioPartidaDTO;
 import mx.itson.parchis.dtos.JugadorDTO;
 import mx.itson.parchis.interfaces.IFachadaSala;
 import mx.itson.parchis.interfaces.SalaException;
@@ -30,6 +32,8 @@ public class FachadaSala implements IFachadaSala {
     private final PerfilBO perfilBO;
     /** Identifica a esta computadora en los registros que salen de aquí. */
     private final String idPeer = UUID.randomUUID().toString().substring(0, 8);
+    /** CU-02: numeros al azar de las confirmaciones "Listo" de esta computadora. */
+    private final SecureRandom azar = new SecureRandom();
     /** Conexión con los demás peers; null mientras la sala funciona sin red. */
     private SincronizadorSala red;
 
@@ -52,6 +56,11 @@ public class FachadaSala implements IFachadaSala {
         validarDatos(jugador);
         String nombre = jugador.getNombre().trim();
 
+        // CU-02: cuando la partida inicia, la sala se cierra
+        if (sala.partidaIniciada()) {
+            throw new SalaException(Motivo.PARTIDA_INICIADA,
+                    "La partida ya inicio. Ya no se pueden registrar jugadores.");
+        }
         // A3: ya no cabe nadie
         if (sala.estaLlena()) {
             throw new SalaException(Motivo.SALA_LLENA,
@@ -96,6 +105,7 @@ public class FachadaSala implements IFachadaSala {
         SincronizadorSala nueva = new SincronizadorSala(this, idPeer);
         // Los registros hechos antes de conectarse también se comparten con los demás peers.
         nueva.conocer(sala.getSolicitudes());
+        nueva.conocerListos(sala.getListos());
         nueva.iniciar(puerto, peers);
         red = nueva;
     }
@@ -109,8 +119,85 @@ public class FachadaSala implements IFachadaSala {
      * @return true si el jugador entró a la sala
      */
     synchronized boolean aplicarRegistroRemoto(RegistroRed registro) {
-        return sala.agregarJugador(new Jugador(registro.nombre(), registro.color(), registro.avatar(),
+        boolean yaIniciada = sala.partidaIniciada();
+        boolean entro = sala.agregarJugador(new Jugador(registro.nombre(), registro.color(), registro.avatar(),
                 Instant.ofEpochMilli(registro.milisegundos()), registro.origen()));
+        avisarSiInicio(yaIniciada);
+        return entro;
+    }
+
+    // ---------- CU-02 Iniciar partida ----------
+
+    /**
+     * {@inheritDoc}
+     *
+     * El jugador genera un numero al azar que viaja con su confirmacion a los demas peers;
+     * con los numeros de todos se elige quien empieza (ver ReglaInicioPartida).
+     */
+    @Override
+    public synchronized void confirmarListo(String nombre) throws SalaException {
+        // A2: la partida ya inicio
+        if (sala.partidaIniciada()) {
+            throw new SalaException(Motivo.PARTIDA_INICIADA, "La partida ya inicio.");
+        }
+        // A1: quien confirma no esta en la sala
+        Jugador jugador = nombre == null ? null : sala.getJugadores().stream()
+                .filter(j -> j.getNombre().equalsIgnoreCase(nombre.trim()))
+                .findFirst()
+                .orElse(null);
+        if (jugador == null) {
+            throw new SalaException(Motivo.NO_REGISTRADO,
+                    "No estas registrado en la sala. Registrate antes de confirmar.");
+        }
+        // Confirmar dos veces no cambia nada: ya estaba listo.
+        if (sala.estaListo(jugador.getNombre())) {
+            return;
+        }
+        ListoRed listo = new ListoRed(jugador.getNombre(), azar.nextInt());
+        sala.confirmarListo(listo.nombre(), listo.azar());
+        if (red != null) {
+            red.difundirListo(listo);
+        }
+        avisarSiInicio(false);
+    }
+
+    /**
+     * Aplica la confirmacion "Listo" que llego de otro peer.
+     *
+     * @return true si con esta confirmacion inicio la partida
+     */
+    synchronized boolean aplicarListoRemoto(ListoRed listo) {
+        boolean yaIniciada = sala.partidaIniciada();
+        sala.confirmarListo(listo.nombre(), listo.azar());
+        avisarSiInicio(yaIniciada);
+        return !yaIniciada && sala.partidaIniciada();
+    }
+
+    /**
+     * Aplica el aviso de inicio que llego de otro peer.
+     *
+     * @return true si con este aviso inicio la partida en este peer
+     */
+    synchronized boolean aplicarInicioRemoto(InicioRed inicio) {
+        return sala.adoptarInicio(inicio.ordenNombres());
+    }
+
+    @Override
+    public synchronized List<JugadorDTO> obtenerJugadoresListos() {
+        return sala.getJugadoresListos().stream().map(Jugador::aDTO).toList();
+    }
+
+    @Override
+    public synchronized InicioPartidaDTO obtenerInicioPartida() {
+        List<Jugador> orden = sala.getOrdenTurnos();
+        return orden == null ? null : new InicioPartidaDTO(orden.stream().map(Jugador::aDTO).toList());
+    }
+
+    /** Si la partida acaba de iniciar en este peer, lo avisa a los demas. */
+    private void avisarSiInicio(boolean yaIniciada) {
+        if (!yaIniciada && sala.partidaIniciada() && red != null) {
+            red.difundirInicio(InicioRed.de(sala.getOrdenTurnos()));
+        }
     }
 
     /** Puerto donde escucha este peer (para las pruebas). */
