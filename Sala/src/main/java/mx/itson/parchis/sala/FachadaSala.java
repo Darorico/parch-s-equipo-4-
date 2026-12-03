@@ -12,6 +12,7 @@ import mx.itson.parchis.dtos.JugadorDTO;
 import mx.itson.parchis.interfaces.IFachadaSala;
 import mx.itson.parchis.interfaces.SalaException;
 import mx.itson.parchis.interfaces.SalaException.Motivo;
+import mx.itson.parchis.p2p.Peer;
 
 /**
  * Implementación real del subsistema Sala (CU-01 Registrar jugador).
@@ -198,6 +199,10 @@ public class FachadaSala implements IFachadaSala {
         if (!yaIniciada && sala.partidaIniciada() && red != null) {
             red.difundirInicio(InicioRed.de(sala.getOrdenTurnos()));
         }
+    }
+
+    public synchronized Peer getPeer() {
+        return red == null ? null : red.getPeer();
     }
 
     /** Puerto donde escucha este peer (para las pruebas). */

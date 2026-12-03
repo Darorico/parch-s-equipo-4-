@@ -10,13 +10,6 @@ import mx.itson.parchis.dtos.ColorFicha;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-/**
- * Pruebas de las reglas de movimiento: CU-05 Liberar ficha, CU-06 Mover ficha,
- * CU-07 Capturar ficha y CU-08 Bloquear camino.
- *
- * Rojo sale de la casilla 4 y azul de la 21, así que una ficha roja con avance N está en
- * la casilla 4 + N, y una azul en la casilla (21 + N) mod 68.
- */
 class TableroTest {
 
     private Tablero tablero;
@@ -34,13 +27,10 @@ class TableroTest {
         return tablero.ficha(ColorFicha.AZUL, numero);
     }
 
-    /** Pone una ficha azul en esa casilla del recorrido. */
     private void azulEnCasilla(int numero, int casilla) {
         int avance = Math.floorMod(casilla - Tablero.salidaDe(ColorFicha.AZUL), Tablero.CASILLAS_RECORRIDO);
         azul(numero).setAvance(avance);
     }
-
-    // ---------- Forma del tablero ----------
 
     @Test
     void cadaJugadorEmpiezaConSusCuatroFichasEnCasa() {
@@ -53,11 +43,9 @@ class TableroTest {
     @Test
     void laCasillaDelRecorridoDaLaVueltaAlTablero() {
         assertEquals(4, Tablero.casillaDelRecorrido(ColorFicha.ROJO, 0));
-        assertEquals(7, Tablero.casillaDelRecorrido(ColorFicha.VERDE, 20)); // 55 + 20 = 75 -> 7
+        assertEquals(7, Tablero.casillaDelRecorrido(ColorFicha.VERDE, 20));
         assertEquals(67, Tablero.casillaDelRecorrido(ColorFicha.ROJO, Tablero.ENTRADA_PASILLO));
     }
-
-    // ---------- CU-05 Liberar ficha ----------
 
     @Test
     void conUnCincoLaFichaSaleASuSalida() {
@@ -98,8 +86,6 @@ class TableroTest {
         assertEquals(1, m.fichaCapturada());
         assertTrue(azul(1).enCasa());
     }
-
-    // ---------- CU-06 Mover ficha ----------
 
     @Test
     void laFichaAvanzaLoQueDiceElDado() {
@@ -148,11 +134,9 @@ class TableroTest {
         assertFalse(tablero.puedeMoverse(rojo(1), 1));
     }
 
-    // ---------- CU-07 Capturar ficha ----------
-
     @Test
     void siCaeSobreUnaRivalEstaRegresaASuCasa() {
-        rojo(1).setAvance(0);   // casilla 4
+        rojo(1).setAvance(0);
         azulEnCasilla(2, 7);
 
         Movimiento m = tablero.mover(rojo(1), 3);
@@ -174,8 +158,6 @@ class TableroTest {
         assertEquals(2, tablero.fichasEnCasilla(9).size());
     }
 
-    // ---------- CU-08 Bloquear camino ----------
-
     @Test
     void dosFichasDelMismoColorSonUnaBarrera() {
         azulEnCasilla(1, 10);
@@ -191,7 +173,7 @@ class TableroTest {
     void unaRivalNoPuedeCaerEnLaBarrera() {
         azulEnCasilla(1, 10);
         azulEnCasilla(2, 10);
-        rojo(1).setAvance(0); // casilla 4
+        rojo(1).setAvance(0);
 
         assertFalse(tablero.puedeMoverse(rojo(1), 6));
     }
@@ -200,7 +182,7 @@ class TableroTest {
     void unaRivalNoPuedePasarPorLaBarrera() {
         azulEnCasilla(1, 10);
         azulEnCasilla(2, 10);
-        rojo(1).setAvance(3); // casilla 7
+        rojo(1).setAvance(3);
 
         assertFalse(tablero.puedeMoverse(rojo(1), 5), "Pasaría por la casilla 10");
         assertTrue(tablero.puedeMoverse(rojo(1), 2), "Se queda antes de la barrera");
@@ -216,7 +198,7 @@ class TableroTest {
 
     @Test
     void laBarreraTambienCierraLaEntradaAlPasillo() {
-        azulEnCasilla(1, 67); // la entrada al pasillo rojo
+        azulEnCasilla(1, 67);
         azulEnCasilla(2, 67);
         rojo(1).setAvance(60);
 

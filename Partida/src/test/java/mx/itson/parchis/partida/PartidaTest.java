@@ -14,9 +14,6 @@ import mx.itson.parchis.dtos.ColorFicha;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-/**
- * Pruebas de los turnos y del dado: CU-04 Lanzar dado, la regla del 6 y el ganador.
- */
 class PartidaTest {
 
     private static final ColorFicha ROJO = ColorFicha.ROJO;
@@ -34,8 +31,6 @@ class PartidaTest {
         return partida.getTablero().ficha(ROJO, numero);
     }
 
-    // ---------- Inicio ----------
-
     @Test
     void empiezaElPrimeroDelOrdenYLeTocaTirar() {
         assertEquals(ROJO, partida.getJugadorEnTurno());
@@ -49,8 +44,6 @@ class PartidaTest {
         assertThrows(IllegalArgumentException.class, () -> new Partida(List.of(ROJO)));
         assertThrows(IllegalArgumentException.class, () -> new Partida(List.of(ROJO, ROJO)));
     }
-
-    // ---------- CU-04 Lanzar dado ----------
 
     @Test
     void soloTiraElJugadorEnTurno() {
@@ -75,7 +68,7 @@ class PartidaTest {
 
     @Test
     void sinFichasQueMoverElTurnoPasaSolo() {
-        List<Ficha> movibles = partida.lanzarDado(ROJO, 3); // todas en casa
+        List<Ficha> movibles = partida.lanzarDado(ROJO, 3);
 
         assertTrue(movibles.isEmpty());
         assertEquals(VERDE, partida.getJugadorEnTurno());
@@ -93,8 +86,6 @@ class PartidaTest {
     void noSePuedeMoverSinTirarAntes() {
         assertThrows(IllegalStateException.class, () -> partida.moverFicha(ROJO, 1));
     }
-
-    // ---------- CU-05 y CU-06 dentro del turno ----------
 
     @Test
     void conUnCincoSacaUnaFichaYPasaElTurno() {
@@ -123,7 +114,7 @@ class PartidaTest {
         rojo(1).setAvance(10);
         partida.lanzarDado(ROJO, 3);
 
-        assertThrows(IllegalArgumentException.class, () -> partida.moverFicha(ROJO, 2)); // está en casa
+        assertThrows(IllegalArgumentException.class, () -> partida.moverFicha(ROJO, 2));
 
         assertEquals(ROJO, partida.getJugadorEnTurno());
         assertEquals(3, partida.getValorDado());
@@ -143,8 +134,6 @@ class PartidaTest {
         assertEquals(ROJO, deTres.getJugadorEnTurno());
     }
 
-    // ---------- Regla del 6 ----------
-
     @Test
     void conUnSeisVuelveATirar() {
         rojo(1).setAvance(10);
@@ -158,7 +147,7 @@ class PartidaTest {
 
     @Test
     void conUnSeisVuelveATirarAunqueNoPuedaMover() {
-        partida.lanzarDado(ROJO, 6); // todas en casa
+        partida.lanzarDado(ROJO, 6);
 
         assertEquals(ROJO, partida.getJugadorEnTurno());
         assertTrue(partida.esperandoTirada());
@@ -182,7 +171,7 @@ class PartidaTest {
     void laCuentaDeSeisesEmpiezaDeNuevoEnCadaTurno() {
         partida.lanzarDado(ROJO, 6);
         partida.lanzarDado(ROJO, 6);
-        partida.lanzarDado(ROJO, 2);       // pasa el turno con dos seises
+        partida.lanzarDado(ROJO, 2);
         partida.lanzarDado(VERDE, 1);
 
         partida.lanzarDado(ROJO, 6);
@@ -190,8 +179,6 @@ class PartidaTest {
 
         assertEquals(ROJO, partida.getJugadorEnTurno(), "Solo lleva dos seises en este turno");
     }
-
-    // ---------- Ganador ----------
 
     @Test
     void ganaQuienMeteSusCuatroFichasALaMeta() {

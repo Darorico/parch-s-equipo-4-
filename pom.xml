@@ -14,6 +14,7 @@
     <modules>
         <module>DTOs</module>
         <module>InterfacesSala</module>
+        <module>InterfacesPartida</module>
         <module>SalaMock</module>
         <module>Perfil</module>
         <module>Sala</module>
@@ -54,6 +55,11 @@
             <dependency>
                 <groupId>mx.itson.parchis</groupId>
                 <artifactId>Sala</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>mx.itson.parchis</groupId>
+                <artifactId>InterfacesPartida</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>

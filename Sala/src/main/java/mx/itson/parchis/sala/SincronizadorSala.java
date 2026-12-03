@@ -116,6 +116,10 @@ final class SincronizadorSala implements IReceptorMensajes {
         return peer.getPuerto();
     }
 
+    Peer getPeer() {
+        return peer;
+    }
+
     void detener() {
         if (peer != null) {
             peer.detener();

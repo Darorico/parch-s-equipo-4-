@@ -19,14 +19,18 @@ public class Peer {
 
     private final String nombre;
     private final int puerto;
-    private final IReceptorMensajes receptor;
+    private final List<IReceptorMensajes> receptores = new CopyOnWriteArrayList<>();
     private final List<Conexion> conexiones = new CopyOnWriteArrayList<>();
     private ServerSocket servidor;
 
     public Peer(String nombre, int puerto, IReceptorMensajes receptor) {
         this.nombre = nombre;
         this.puerto = puerto;
-        this.receptor = receptor;
+        this.receptores.add(receptor);
+    }
+
+    public void agregarReceptor(IReceptorMensajes receptor) {
+        receptores.add(receptor);
     }
 
     /** Empieza a escuchar conexiones de otros peers. */
@@ -89,7 +93,7 @@ public class Peer {
     private void agregar(Socket socket) throws IOException {
         Conexion conexion = new Conexion(socket);
         conexiones.add(conexion);
-        receptor.peerConectado(conexion.direccion);
+        receptores.forEach(r -> r.peerConectado(conexion.direccion));
         Thread hilo = new Thread(conexion::leer, "p2p-" + conexion.direccion);
         hilo.setDaemon(true);
         hilo.start();
@@ -114,7 +118,8 @@ public class Peer {
             try {
                 String linea;
                 while ((linea = entrada.readLine()) != null) {
-                    receptor.mensajeRecibido(Mensaje.deLinea(linea));
+                    Mensaje mensaje = Mensaje.deLinea(linea);
+                    receptores.forEach(r -> r.mensajeRecibido(mensaje));
                 }
             } catch (IOException e) {
                 // el otro peer se fue
@@ -134,7 +139,7 @@ public class Peer {
                 } catch (IOException ignorada) {
                     // ya estaba cerrado
                 }
-                receptor.peerDesconectado(direccion);
+                receptores.forEach(r -> r.peerDesconectado(direccion));
             }
         }
     }
