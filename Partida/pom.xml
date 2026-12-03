@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>mx.itson.parchis</groupId>
+        <artifactId>ParchisEnRed</artifactId>
+        <version>1.0-SNAPSHOT</version>
+    </parent>
+
+    <!-- Subsistema Partida: tablero, dado, fichas y reglas del juego (CU-04 a CU-08).
+         Las reglas no dependen de la red: cada peer las aplica igual y llega al mismo tablero. -->
+    <artifactId>Partida</artifactId>
+    <packaging>jar</packaging>
+
+    <dependencies>
+        <dependency>
+            <groupId>mx.itson.parchis</groupId>
+            <artifactId>DTOs</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+        </dependency>
+    </dependencies>
+</project>
