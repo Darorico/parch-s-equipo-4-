@@ -1,0 +1,11 @@
+CP-05-03 Se guardan las estadisticas
+Consulta en MySQL despues de terminar la partida (Daniel y Luis abandonaron, gano Ilse):
+
+mysql> SELECT nombre, partidas_jugadas, partidas_ganadas, partidas_abandonadas FROM estadisticas;
++--------+------------------+------------------+----------------------+
+| nombre | partidas_jugadas | partidas_ganadas | partidas_abandonadas |
++--------+------------------+------------------+----------------------+
+| Daniel |                1 |                0 |                    1 |
+| Ilse   |                1 |                1 |                    0 |
+| Luis   |                1 |                0 |                    1 |
++--------+------------------+------------------+----------------------+

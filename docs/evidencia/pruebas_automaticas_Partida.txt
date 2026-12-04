@@ -1,0 +1,112 @@
+Pruebas automaticas del modulo Partida (CU-03, CU-04 y CU-05)
+Comando: mvn test -pl Partida    Fecha: 2026-12-03 23:58
+
+Running mx.itson.parchis.partida.AbandonarPartidaRedTest
+Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.277 s -- in mx.itson.parchis.partida.AbandonarPartidaRedTest
+Running mx.itson.parchis.partida.AbandonarPartidaTest
+Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.011 s -- in mx.itson.parchis.partida.AbandonarPartidaTest
+Running mx.itson.parchis.partida.FachadaPartidaTest
+Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.023 s -- in mx.itson.parchis.partida.FachadaPartidaTest
+Running mx.itson.parchis.partida.PartidaTest
+Tests run: 18, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.014 s -- in mx.itson.parchis.partida.PartidaTest
+Running mx.itson.parchis.partida.TableroTest
+Tests run: 21, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.013 s -- in mx.itson.parchis.partida.TableroTest
+Running mx.itson.parchis.partida.TerminarPartidaRedTest
+Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.018 s -- in mx.itson.parchis.partida.TerminarPartidaRedTest
+Running mx.itson.parchis.partida.TerminarPartidaTest
+Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.014 s -- in mx.itson.parchis.partida.TerminarPartidaTest
+Tests run: 70, Failures: 0, Errors: 0, Skipped: 0
+BUILD SUCCESS
+
+Detalle (cada prueba que paso):
+
+AbandonarPartidaRedTest
+  OK  siSoloQuedaUnJugadorGanaLaPartida
+  OK  siAbandonaQuienEstaEnTurnoElTurnoPasaAlSiguiente
+  OK  siUnaComputadoraSeDesconectaSuJugadorSaleDeLaPartida
+  OK  quienNoEstaEnTurnoAbandonaYLosDemasDejanDeVerSusFichas
+  OK  sinRedElEventoDeAbandonoQuitaLasFichasYSaltaElTurno
+  fallas: 0
+
+AbandonarPartidaTest
+  OK  quienAbandonoYaNoPuedeTirar
+  OK  alQuitarSusFichasSeAbreLaBarreraQueTenia
+  OK  conCuatroJugadoresLaPartidaSigueHastaQueQuedeUno
+  OK  elTurnoDeQuienAbandonoSeSalta
+  OK  alAbandonarSusFichasSalenDelTablero
+  OK  abandonarDosVecesOConLaPartidaTerminadaNoHaceNada
+  OK  siSoloQuedaUnJugadorEseJugadorGana
+  OK  siEraSuTurnoElTurnoPasaAlSiguienteAunqueHayaTirado
+  fallas: 0
+
+FachadaPartidaTest
+  OK  losEventosQueLleganDesordenadosSeAplicanEnOrden
+  OK  conUnCincoMarcaLasFichasQueSePuedenMover
+  OK  laTiradaYElMovimientoLleganALaOtraComputadora
+  OK  alEmpezarSoloPuedeTirarQuienTieneElPrimerTurno
+  OK  noSePuedeMoverUnaFichaQueNoTieneMovimiento
+  OK  quienAbreElTableroTardeRecibeLoQueYaSeJugo
+  fallas: 0
+
+PartidaTest
+  OK  soloTiraElJugadorEnTurno
+  OK  elDadoVirtualDaTodasLasCarasYNadaMas
+  OK  noSePuedeMoverSinTirarAntes
+  OK  conUnSeisVuelveATirarAunqueNoPuedaMover
+  OK  losTurnosSiguenElOrdenYDanLaVuelta
+  OK  ganaQuienMeteSusCuatroFichasALaMeta
+  OK  conUnSeisVuelveATirar
+  OK  conUnCincoSacaUnaFichaYPasaElTurno
+  OK  siEligeUnaFichaQueNoSeMuevePuedeElegirOtra
+  OK  conUnCincoPuedeElegirNoSacarFicha
+  OK  sinFichasQueMoverElTurnoPasaSolo
+  OK  siSacaSeisYGanaNoVuelveATirar
+  OK  despuesDelTercerSeisSeguidoElTurnoPasa
+  OK  noSePuedeTirarOtraVezSinMoverAntes
+  OK  elDadoSoloDaDeUnoASeis
+  OK  empiezaElPrimeroDelOrdenYLeTocaTirar
+  OK  laCuentaDeSeisesEmpiezaDeNuevoEnCadaTurno
+  OK  unaPartidaEsDeDosACuatroJugadoresDeColoresDistintos
+  fallas: 0
+
+TableroTest
+  OK  unaFichaPuedePasarPorUnaBarreraDeSuColor
+  OK  unaRivalNoPuedePasarPorLaBarrera
+  OK  alSalirCapturaALaRivalQueEsteEnSuSalida
+  OK  cadaJugadorEmpiezaConSusCuatroFichasEnCasa
+  OK  sinUnCincoLaFichaNoSaleDeSuCasa
+  OK  despuesDeLaEntradaLaFichaSigueEnSuPasillo
+  OK  laBarreraTambienCierraLaEntradaAlPasillo
+  OK  entraALaMetaConElNumeroExacto
+  OK  caerSobreUnaFichaPropiaNoLaCaptura
+  OK  unaFichaEnLaMetaYaNoSeMueve
+  OK  conUnCincoLaFichaSaleASuSalida
+  OK  dosFichasDelMismoColorSonUnaBarrera
+  OK  noSaleSiYaHayDosFichasSuyasEnLaSalida
+  OK  unaRivalNoPuedeSalirSiHayBarreraEnSuSalida
+  OK  laCasillaDelRecorridoDaLaVueltaAlTablero
+  OK  soloSePuedenMoverLasFichasQueTienenMovimiento
+  OK  siCaeSobreUnaRivalEstaRegresaASuCasa
+  OK  laFichaAvanzaLoQueDiceElDado
+  OK  noCabeUnaTerceraFichaEnLaBarrera
+  OK  siSePasaDeLaMetaNoSePuedeMover
+  OK  unaRivalNoPuedeCaerEnLaBarrera
+  fallas: 0
+
+TerminarPartidaRedTest
+  OK  conTresJugadoresTodosVenLasEstadisticasDeTodos
+  OK  quienAbreLaPartidaTardeTambienRecibeLasEstadisticas
+  OK  cadaComputadoraGuardaLaDeSuJugadorYVeLasDeLosDemas
+  fallas: 0
+
+TerminarPartidaTest
+  OK  lasEstadisticasViajanComoTexto
+  OK  siOtroMeteSusCuatroFichasGuardaQuePerdio
+  OK  lasPartidasSeSumanALasQueYaTenia
+  OK  siFallaLaBaseLaPartidaTerminaIgual
+  OK  sinBaseDeDatosLaPartidaTerminaSinEstadisticas
+  OK  siSoloQuedaElGuardaQueGano
+  OK  alAbandonarGuardaQueAbandonoUnaSolaVez
+  OK  guardaLasEstadisticasQueLleganDeLosDemasJugadores
+  OK  mientrasNoTerminaNoSeGuardaNada
+  fallas: 0

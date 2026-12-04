@@ -15,3 +15,19 @@ con la partida ya iniciada (CU-02).
 
 Pruebas automaticas: `AbandonarPartidaTest` y `AbandonarPartidaRedTest` (modulo `Partida`) y `FachadaComunicacionTest`
 (modulo `ComunicacionP2P`).
+
+## Ejecucion
+
+Fecha: 3 de diciembre de 2026. Se corrieron tres copias del juego en la misma computadora (puertos 5000, 5001 y 5002,
+conectadas por P2P) en dos partidas: la primera con Daniel (rojo), Luis (azul) e Ilse (amarillo) y la segunda con
+Daniel (rojo), Elmer (azul) y Diego (amarillo). En las capturas, de izquierda a derecha: puerto 5000, 5001 y 5002.
+
+| ID | Resultado | Resultado obtenido | Evidencia |
+|---|---|---|---|
+| CP-04-01 | Paso | Luis abandona en el turno de Daniel: sus fichas azules salen del tablero en las tres computadoras, su fila dice "abandono" / "Fuera de la partida" y su aplicacion se cierra al aceptar el aviso. | [CP-04-01.png](evidencia/CP-04-01.png) |
+| CP-04-02 | Paso | Segunda partida: Diego lanza el dado (saca 6, sigue en su turno) y abandona antes de tirar de nuevo. El turno pasa a Elmer y las fichas amarillas salen del tablero. | [CP-04-02_abandona_en_su_turno.png](evidencia/CP-04-02_abandona_en_su_turno.png) |
+| CP-04-03 | Paso | Primera partida: con Luis fuera, Daniel abandona e Ilse queda sola: "Solo queda Ilse: gana la partida." y se abre su pantalla de fin con "Fue el unico jugador que quedo en la partida." | [CP-04-03_gana_la_ultima.png](evidencia/CP-04-03_gana_la_ultima.png) |
+| CP-04-04 | Paso | Daniel cierra la ventana del tablero con la X: se pide confirmacion; al decir que si pasa lo mismo que en CP-04-01. | [CP-04-04_cerrar_ventana.png](evidencia/CP-04-04_cerrar_ventana.png) |
+| CP-04-05 | Paso (con 2 jugadores) | Segunda partida, con Diego ya fuera: se cerro a la fuerza la aplicacion de Elmer. La computadora de Daniel lo saco de la partida (aparece como "Abandono") y, como Daniel quedo solo, gano. No se probo con 3 jugadores activos. | [CP-04-05_CP-05-04_desconexion_y_acumuladas.png](evidencia/CP-04-05_CP-05-04_desconexion_y_acumuladas.png) |
+| CP-04-06 | Paso | Luis presiona "Abandonar partida" y despues "No": sigue en la partida sin cambios. | [CP-04-06_a_confirmacion.png](evidencia/CP-04-06_a_confirmacion.png), [CP-04-06_b_sigue_jugando.png](evidencia/CP-04-06_b_sigue_jugando.png) |
+| CP-04-07 | Paso (prueba automatica) | No se ejecuto en pantalla. Lo cubre `AbandonarPartidaTest.abandonarDosVecesOConLaPartidaTerminadaNoHaceNada`. | [pruebas_automaticas_Partida.txt](evidencia/pruebas_automaticas_Partida.txt) |
