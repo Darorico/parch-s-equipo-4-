@@ -17,7 +17,6 @@ import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
-import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 import mx.itson.parchis.dtos.EstadoPartidaDTO;
 import mx.itson.parchis.dtos.JugadorDTO;
@@ -26,6 +25,8 @@ import mx.itson.parchis.presentacion.componentes.AvatarIcono;
 import mx.itson.parchis.presentacion.componentes.DadoIcono;
 import mx.itson.parchis.presentacion.componentes.TableroPanel;
 import mx.itson.parchis.presentacion.control.ControlPartida;
+import mx.itson.parchis.presentacion.navegacion.Destino;
+import mx.itson.parchis.presentacion.navegacion.Navegador;
 import mx.itson.parchis.presentacion.recursos.PaletaFichas;
 
 public class PantallaTablero extends JFrame {
@@ -34,8 +35,11 @@ public class PantallaTablero extends JFrame {
     private static final int ANCHO_LATERAL = 270;
     private static final int TAMANO_AVATAR = 44;
     private static final int TAMANO_DADO = 64;
+    /** CU-05: tiempo para ver la ultima jugada antes de pasar a la pantalla de fin de partida. */
+    private static final int PAUSA_FIN_MS = 2500;
 
     private final ControlPartida control;
+    private final Navegador navegador;
     private final TableroPanel tablero = new TableroPanel(this::alElegirFicha);
     private final JPanel panelJugadores = new JPanel(new GridLayout(0, 1, 0, 6));
     private final JLabel lblTurno = new JLabel(" ");
@@ -51,8 +55,9 @@ public class PantallaTablero extends JFrame {
     private boolean ganadorAvisado;
     private boolean saliendo;
 
-    public PantallaTablero(ControlPartida control) {
+    public PantallaTablero(ControlPartida control, Navegador navegador) {
         this.control = control;
+        this.navegador = navegador;
         construirPantalla();
         refrescar();
         pack();
@@ -145,13 +150,17 @@ public class PantallaTablero extends JFrame {
         lblMensaje.setText(html(estado.mensaje()));
         lblAyuda.setText(html(textoAyuda(estado)));
 
-        if (estado.ganador() != null && !ganadorAvisado) {
+        // CU-05: la partida termino; despues de ver la ultima jugada se pasa a la pantalla de fin.
+        // Quien abandono no pasa: su aplicacion se cierra (CU-04).
+        if (estado.ganador() != null && !ganadorAvisado && !estado.abandoneYo() && !saliendo) {
             ganadorAvisado = true;
-            String texto = estado.ganador() == estado.miColor()
-                    ? "¡Ganaste la partida!"
-                    : "Ganó " + estado.jugador(estado.ganador()).getNombre() + ".";
-            SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(this, texto,
-                    "Parchis en red - Fin de la partida", JOptionPane.INFORMATION_MESSAGE));
+            Timer aFin = new Timer(PAUSA_FIN_MS, e -> {
+                if (!saliendo) {
+                    navegador.ir(Destino.FIN_PARTIDA);
+                }
+            });
+            aFin.setRepeats(false);
+            aFin.start();
         }
     }
 

@@ -9,5 +9,7 @@ public enum Destino {
     REGISTRO,
     /** Pantalla 02: el jugador ya está registrado y espera a los demás. */
     SALA_ESPERA,
-    TABLERO
+    TABLERO,
+    /** Pantalla 05: quien gano y las estadisticas de cada jugador (CU-05). */
+    FIN_PARTIDA
 }
