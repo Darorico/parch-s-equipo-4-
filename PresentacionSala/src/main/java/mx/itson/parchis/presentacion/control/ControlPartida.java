@@ -23,4 +23,9 @@ public class ControlPartida {
     public void moverFicha(int numeroFicha) throws PartidaException {
         fachada.moverFicha(numeroFicha);
     }
+
+    /** CU-04: el jugador de esta computadora abandona la partida. */
+    public void abandonarPartida() {
+        fachada.abandonarPartida();
+    }
 }

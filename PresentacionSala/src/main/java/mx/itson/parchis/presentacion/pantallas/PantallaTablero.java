@@ -5,6 +5,8 @@ import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.GridLayout;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -42,10 +44,12 @@ public class PantallaTablero extends JFrame {
     private final JLabel lblMensaje = new JLabel(" ");
     private final JLabel lblAyuda = new JLabel(" ");
     private final JLabel lblError = new JLabel(" ");
+    private final JButton btnAbandonar = new JButton("Abandonar partida");
     private final Timer revision = new Timer(REVISION_MS, e -> refrescar());
 
     private EstadoPartidaDTO mostrado;
     private boolean ganadorAvisado;
+    private boolean saliendo;
 
     public PantallaTablero(ControlPartida control) {
         this.control = control;
@@ -58,7 +62,14 @@ public class PantallaTablero extends JFrame {
 
     private void construirPantalla() {
         setTitle("Parchis en red - Partida");
-        setDefaultCloseOperation(EXIT_ON_CLOSE);
+        // CU-04: cerrar la ventana es abandonar la partida (se pide confirmacion).
+        setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
+        addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosing(WindowEvent e) {
+                alAbandonar();
+            }
+        });
 
         JPanel raiz = new JPanel(new BorderLayout(16, 0));
         raiz.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
@@ -95,6 +106,9 @@ public class PantallaTablero extends JFrame {
         lateral.add(Box.createVerticalStrut(6));
         lblError.setForeground(Color.RED);
         agregar(lateral, lblError);
+        lateral.add(Box.createVerticalStrut(16));
+        btnAbandonar.addActionListener(e -> alAbandonar());
+        agregar(lateral, btnAbandonar);
 
         JPanel derecha = new JPanel(new BorderLayout());
         derecha.add(lateral, BorderLayout.NORTH);
@@ -161,8 +175,9 @@ public class PantallaTablero extends JFrame {
     }
 
     private JPanel filaJugador(JugadorDTO j, EstadoPartidaDTO estado) {
-        Color color = PaletaFichas.de(j.getColor());
-        boolean enTurno = estado.ganador() == null && j.getColor() == estado.turno();
+        boolean abandono = estado.abandono(j.getColor());
+        Color color = abandono ? Color.GRAY : PaletaFichas.de(j.getColor());
+        boolean enTurno = !abandono && estado.ganador() == null && j.getColor() == estado.turno();
         JPanel fila = new JPanel(new BorderLayout(10, 0));
         fila.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(enTurno ? color : Color.LIGHT_GRAY, enTurno ? 3 : 1),
@@ -171,10 +186,15 @@ public class PantallaTablero extends JFrame {
 
         boolean soyYo = j.getColor() == estado.miColor();
         JLabel nombre = new JLabel("<html><b>" + escapar(j.getNombre()) + (soyYo ? " (tú)" : "") + "</b><br>"
-                + PaletaFichas.nombre(j.getColor()) + (enTurno ? " - turno" : "") + "</html>");
+                + PaletaFichas.nombre(j.getColor()) + (enTurno ? " - turno" : "")
+                + (abandono ? " - abandono" : "") + "</html>");
+        if (abandono) {
+            nombre.setForeground(Color.GRAY);
+        }
         fila.add(nombre, BorderLayout.CENTER);
 
-        JLabel meta = new JLabel("<html><center>En meta<br><b>" + estado.fichasEnMeta(j.getColor())
+        JLabel meta = new JLabel(abandono ? "<html><center>Fuera de<br>la partida</center></html>"
+                : "<html><center>En meta<br><b>" + estado.fichasEnMeta(j.getColor())
                 + " / 4</b></center></html>", SwingConstants.CENTER);
         fila.add(meta, BorderLayout.EAST);
         return fila;
@@ -198,6 +218,36 @@ public class PantallaTablero extends JFrame {
             lblError.setText(html(ex.getMessage()));
         }
         refrescar();
+    }
+
+    /**
+     * CU-04 Abandonar partida. Pide confirmacion, avisa a las demas computadoras (sus fichas salen
+     * del tablero y se salta su turno) y cierra la aplicacion. Si la partida ya termino, solo cierra.
+     */
+    private void alAbandonar() {
+        if (saliendo) {
+            return;
+        }
+        EstadoPartidaDTO estado = control.obtenerEstado();
+        if (estado.ganador() == null && !estado.abandoneYo()) {
+            int respuesta = JOptionPane.showConfirmDialog(this,
+                    "Si abandonas, tus fichas salen del tablero y ya no puedes regresar a esta partida.\n"
+                    + "Quieres abandonar la partida?",
+                    "Parchis en red - Abandonar partida", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+            if (respuesta != JOptionPane.YES_OPTION) {
+                return;
+            }
+            control.abandonarPartida();
+            saliendo = true;
+            revision.stop();
+            refrescar();
+            JOptionPane.showMessageDialog(this,
+                    "Abandonaste la partida. Las demas computadoras ya fueron avisadas.",
+                    "Parchis en red - Abandonar partida", JOptionPane.INFORMATION_MESSAGE);
+        }
+        saliendo = true;
+        dispose();
+        System.exit(0);
     }
 
     private static String html(String texto) {
