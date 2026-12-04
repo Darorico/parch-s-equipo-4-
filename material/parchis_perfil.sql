@@ -19,6 +19,7 @@
 -- Table structure for table `perfil`
 --
 
+DROP TABLE IF EXISTS `estadisticas`;
 DROP TABLE IF EXISTS `perfil`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -39,6 +40,21 @@ LOCK TABLES `perfil` WRITE;
 /*!40000 ALTER TABLE `perfil` DISABLE KEYS */;
 /*!40000 ALTER TABLE `perfil` ENABLE KEYS */;
 UNLOCK TABLES;
+
+--
+-- Table structure for table `estadisticas` (CU-05)
+-- La aplicacion tambien la crea sola si no existe (EstadisticasDAOMySQL).
+--
+
+DROP TABLE IF EXISTS `estadisticas`;
+CREATE TABLE `estadisticas` (
+  `nombre` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `partidas_jugadas` int NOT NULL DEFAULT '0',
+  `partidas_ganadas` int NOT NULL DEFAULT '0',
+  `partidas_abandonadas` int NOT NULL DEFAULT '0',
+  PRIMARY KEY (`nombre`),
+  CONSTRAINT `fk_estadisticas_perfil` FOREIGN KEY (`nombre`) REFERENCES `perfil` (`nombre`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
 
 /*!40101 SET SQL_MODE=@OLD_SQL_MODE */;
