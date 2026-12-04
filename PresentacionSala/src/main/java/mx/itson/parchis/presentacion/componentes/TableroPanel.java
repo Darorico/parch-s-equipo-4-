@@ -136,7 +136,7 @@ public class TableroPanel extends JPanel {
             int[][] desplazamientos = {{-d, -d}, {d, d}, {d, -d}, {-d, d}};
             for (int i = 0; i < fichas.size(); i++) {
                 int[] o = desplazamientos[i % desplazamientos.length];
-                dibujarFicha(g, fichas.get(i), cx + o[0], cy + o[1], CELDA / 4);
+                dibujarFicha(g, fichas.get(i), cx + o[0], cy + o[1], CELDA * 4 / 15);
             }
         });
     }

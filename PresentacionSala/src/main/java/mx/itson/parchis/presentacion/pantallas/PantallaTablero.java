@@ -67,7 +67,7 @@ public class PantallaTablero extends JFrame {
 
         JPanel lateral = new JPanel();
         lateral.setLayout(new BoxLayout(lateral, BoxLayout.Y_AXIS));
-        lateral.setPreferredSize(new Dimension(ANCHO_LATERAL, 1));
+        agregar(lateral, (JComponent) Box.createRigidArea(new Dimension(ANCHO_LATERAL, 0)));
 
         JLabel titulo = new JLabel("Jugadores");
         titulo.setFont(titulo.getFont().deriveFont(Font.BOLD, 16f));
@@ -95,9 +95,10 @@ public class PantallaTablero extends JFrame {
         lateral.add(Box.createVerticalStrut(6));
         lblError.setForeground(Color.RED);
         agregar(lateral, lblError);
-        lateral.add(Box.createVerticalGlue());
 
-        raiz.add(lateral, BorderLayout.EAST);
+        JPanel derecha = new JPanel(new BorderLayout());
+        derecha.add(lateral, BorderLayout.NORTH);
+        raiz.add(derecha, BorderLayout.EAST);
         getContentPane().add(raiz);
         getRootPane().setDefaultButton(btnLanzar);
     }
