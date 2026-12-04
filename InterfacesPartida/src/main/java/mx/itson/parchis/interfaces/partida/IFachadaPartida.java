@@ -1,6 +1,8 @@
 package mx.itson.parchis.interfaces.partida;
 
+import mx.itson.parchis.dtos.ColorFicha;
 import mx.itson.parchis.dtos.EstadoPartidaDTO;
+import mx.itson.parchis.dtos.EstadisticasDTO;
 
 public interface IFachadaPartida {
 
@@ -17,4 +19,13 @@ public interface IFachadaPartida {
      * ya termino, no hace nada.
      */
     void abandonarPartida();
+
+    /**
+     * CU-05 Terminar partida: estadisticas del jugador de ese color (partidas jugadas, ganadas y
+     * abandonadas). Cada computadora guarda en su base las de su propio jugador cuando la partida
+     * termina (o cuando abandona) y se las manda a las demas.
+     *
+     * @return sus estadisticas ya con esta partida, o null si todavia no llegan (o no hay base de datos)
+     */
+    EstadisticasDTO obtenerEstadisticas(ColorFicha color);
 }

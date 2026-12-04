@@ -17,6 +17,11 @@
             <groupId>mx.itson.parchis</groupId>
             <artifactId>InterfacesPartida</artifactId>
         </dependency>
+        <!-- CU-05: las estadisticas del jugador se guardan en MySQL con EstadisticasBO. -->
+        <dependency>
+            <groupId>mx.itson.parchis</groupId>
+            <artifactId>Perfil</artifactId>
+        </dependency>
         <!-- La partida solo conoce la interfaz del subsistema de comunicacion. -->
         <dependency>
             <groupId>mx.itson.parchis</groupId>

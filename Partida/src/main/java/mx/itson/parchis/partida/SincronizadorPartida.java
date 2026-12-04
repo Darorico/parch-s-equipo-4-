@@ -17,6 +17,8 @@ import mx.itson.parchis.interfaces.comunicacion.IOyentePeers;
  *       de quien es una desconexion (CU-04).</li>
  *   <li>PARTIDA_SALIR: solicitud de abandono de un jugador (CU-04). La manda el que abandona,
  *       o quien noto que su computadora se desconecto.</li>
+ *   <li>PARTIDA_ESTADISTICAS: estadisticas de un jugador ya con la partida que termino (CU-05).
+ *       Cada computadora guarda las de su jugador en su base y las manda a las demas.</li>
  * </ul>
  * El reenvio, los repetidos y lo que ya se jugo antes de abrir el tablero los resuelve
  * IFachadaComunicacion.
@@ -28,6 +30,7 @@ final class SincronizadorPartida implements IOyenteEventos, IOyentePeers {
     static final String EVENTO = "PARTIDA";
     static final String JUGADOR = "PARTIDA_JUGADOR";
     static final String SALIR = "PARTIDA_SALIR";
+    static final String ESTADISTICAS = "PARTIDA_ESTADISTICAS";
 
     private final FachadaPartida fachada;
     private final IFachadaComunicacion red;
@@ -45,6 +48,7 @@ final class SincronizadorPartida implements IOyenteEventos, IOyentePeers {
         red.suscribir(JUGADOR, this);
         red.suscribir(SALIR, this);
         red.suscribir(EVENTO, this);
+        red.suscribir(ESTADISTICAS, this);
         red.agregarOyentePeers(this);
     }
 
@@ -55,6 +59,11 @@ final class SincronizadorPartida implements IOyenteEventos, IOyentePeers {
     /** CU-04: avisa a todos que el jugador de ese color sale de la partida. */
     void publicarSalida(ColorFicha color) {
         red.publicar(SALIR, color.name());
+    }
+
+    /** CU-05: manda a todos las estadisticas del jugador de esta computadora. */
+    void publicarEstadisticas(EstadisticasRed estadisticas) {
+        red.publicar(ESTADISTICAS, estadisticas.aTexto());
     }
 
     @Override
@@ -76,6 +85,12 @@ final class SincronizadorPartida implements IOyenteEventos, IOyentePeers {
                 ColorFicha color = color(evento.datos());
                 if (color != null) {
                     fachada.solicitarAbandono(color);
+                }
+            }
+            case ESTADISTICAS -> {
+                EstadisticasRed e = EstadisticasRed.deTexto(evento.datos());
+                if (e != null) {
+                    fachada.estadisticasRecibidas(e);
                 }
             }
             default -> LOG.fine(() -> "Evento ignorado: " + evento);
