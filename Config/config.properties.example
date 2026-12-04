@@ -1,0 +1,5 @@
+# Conexion a MySQL del juego. Copia este archivo como config.properties (en esta misma carpeta)
+# y pon el usuario y la contrasena de tu MySQL. config.properties no se sube a GitHub.
+db.url=jdbc:mysql://localhost:3306/parchis?useSSL=false&serverTimezone=America/Phoenix&allowPublicKeyRetrieval=true
+db.user=root
+db.password=TU_CONTRASENA
