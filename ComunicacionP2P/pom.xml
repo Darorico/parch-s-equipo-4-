@@ -9,9 +9,21 @@
         <version>1.0-SNAPSHOT</version>
     </parent>
 
-    <!-- Comunicación entre pares (estilo P2P): cada nodo escucha y se conecta a la vez. -->
+    <!-- Subsistema de comunicacion (estilo P2P): cada nodo escucha y se conecta a la vez.
+         FachadaComunicacion implementa IFachadaComunicacion; solo la fabrica la conoce. -->
     <artifactId>ComunicacionP2P</artifactId>
     <packaging>jar</packaging>
+
+    <dependencies>
+        <dependency>
+            <groupId>mx.itson.parchis</groupId>
+            <artifactId>InterfacesComunicacion</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+        </dependency>
+    </dependencies>
 
     <properties>
         <exec.mainClass>mx.itson.parchis.p2p.PruebaP2P</exec.mainClass>

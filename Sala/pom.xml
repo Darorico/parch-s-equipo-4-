@@ -23,10 +23,17 @@
             <groupId>mx.itson.parchis</groupId>
             <artifactId>Perfil</artifactId>
         </dependency>
-        <!-- Estilo P2P: el registro de cada jugador se difunde a los demás peers. -->
+        <!-- Estilo P2P: el registro de cada jugador se difunde a los demas peers.
+             La sala solo conoce la interfaz del subsistema de comunicacion. -->
+        <dependency>
+            <groupId>mx.itson.parchis</groupId>
+            <artifactId>InterfacesComunicacion</artifactId>
+        </dependency>
+        <!-- Solo para las pruebas en red: la implementacion con sockets. -->
         <dependency>
             <groupId>mx.itson.parchis</groupId>
             <artifactId>ComunicacionP2P</artifactId>
+            <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>org.junit.jupiter</groupId>

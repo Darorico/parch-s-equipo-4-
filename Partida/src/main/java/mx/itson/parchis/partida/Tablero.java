@@ -57,6 +57,11 @@ final class Tablero {
         return fichas.stream().filter(f -> f.getColor() == color).toList();
     }
 
+    /** CU-04: el jugador abandono; sus fichas salen del tablero. */
+    void quitarFichas(ColorFicha color) {
+        fichas.removeIf(f -> f.getColor() == color);
+    }
+
     List<Ficha> getFichas() {
         return List.copyOf(fichas);
     }

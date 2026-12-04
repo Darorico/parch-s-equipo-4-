@@ -1,57 +1,97 @@
 package mx.itson.parchis.partida;
 
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-import mx.itson.parchis.p2p.IReceptorMensajes;
-import mx.itson.parchis.p2p.Mensaje;
-import mx.itson.parchis.p2p.Peer;
+import java.util.logging.Logger;
+import mx.itson.parchis.dtos.ColorFicha;
+import mx.itson.parchis.interfaces.comunicacion.Evento;
+import mx.itson.parchis.interfaces.comunicacion.IFachadaComunicacion;
+import mx.itson.parchis.interfaces.comunicacion.IOyenteEventos;
+import mx.itson.parchis.interfaces.comunicacion.IOyentePeers;
 
-final class SincronizadorPartida implements IReceptorMensajes {
+/**
+ * Une la partida con el subsistema de comunicacion (estilo P2P).
+ *
+ * Tipos de evento de la partida:
+ * <ul>
+ *   <li>PARTIDA: tiradas, movimientos y abandonos, numerados (EventoPartida).</li>
+ *   <li>PARTIDA_JUGADOR: "el jugador de este color esta en mi computadora". Sirve para saber
+ *       de quien es una desconexion (CU-04).</li>
+ *   <li>PARTIDA_SALIR: solicitud de abandono de un jugador (CU-04). La manda el que abandona,
+ *       o quien noto que su computadora se desconecto.</li>
+ * </ul>
+ * El reenvio, los repetidos y lo que ya se jugo antes de abrir el tablero los resuelve
+ * IFachadaComunicacion.
+ */
+final class SincronizadorPartida implements IOyenteEventos, IOyentePeers {
+
+    private static final Logger LOG = Logger.getLogger(SincronizadorPartida.class.getName());
+
+    static final String EVENTO = "PARTIDA";
+    static final String JUGADOR = "PARTIDA_JUGADOR";
+    static final String SALIR = "PARTIDA_SALIR";
 
     private final FachadaPartida fachada;
-    private final Peer peer;
-    private final Map<Integer, String> conocidos = new ConcurrentHashMap<>();
+    private final IFachadaComunicacion red;
+    private final ColorFicha miColor;
 
-    SincronizadorPartida(FachadaPartida fachada, Peer peer) {
+    SincronizadorPartida(FachadaPartida fachada, IFachadaComunicacion red, ColorFicha miColor) {
         this.fachada = fachada;
-        this.peer = peer;
+        this.red = red;
+        this.miColor = miColor;
     }
 
     void iniciar() {
-        peer.agregarReceptor(this);
-        peer.difundir(EventoPartida.PEDIR_EVENTOS);
+        red.publicar(JUGADOR, miColor.name());
+        // Primero quien es quien, despues las salidas y al final las jugadas.
+        red.suscribir(JUGADOR, this);
+        red.suscribir(SALIR, this);
+        red.suscribir(EVENTO, this);
+        red.agregarOyentePeers(this);
     }
 
     void difundir(EventoPartida evento) {
-        String texto = evento.aTexto();
-        conocidos.put(evento.numero(), texto);
-        peer.difundir(texto);
+        red.publicar(EVENTO, evento.aTexto());
+    }
+
+    /** CU-04: avisa a todos que el jugador de ese color sale de la partida. */
+    void publicarSalida(ColorFicha color) {
+        red.publicar(SALIR, color.name());
     }
 
     @Override
-    public void mensajeRecibido(Mensaje mensaje) {
-        String contenido = mensaje.getContenido();
-        if (EventoPartida.PEDIR_EVENTOS.equals(contenido)) {
-            reenviarTodo();
-            return;
+    public void eventoRecibido(Evento evento) {
+        switch (evento.tipo()) {
+            case EVENTO -> {
+                EventoPartida e = EventoPartida.deTexto(evento.datos());
+                if (e != null) {
+                    fachada.recibir(e);
+                }
+            }
+            case JUGADOR -> {
+                ColorFicha color = color(evento.datos());
+                if (color != null) {
+                    fachada.jugadorEnPeer(color, evento.origen());
+                }
+            }
+            case SALIR -> {
+                ColorFicha color = color(evento.datos());
+                if (color != null) {
+                    fachada.solicitarAbandono(color);
+                }
+            }
+            default -> LOG.fine(() -> "Evento ignorado: " + evento);
         }
-        EventoPartida evento = EventoPartida.deTexto(contenido);
-        if (evento != null && conocidos.putIfAbsent(evento.numero(), contenido) == null) {
-            peer.difundir(contenido);
-            fachada.recibir(evento);
+    }
+
+    @Override
+    public void peerSalio(String idPeer) {
+        fachada.peerSalio(idPeer);
+    }
+
+    private static ColorFicha color(String texto) {
+        try {
+            return ColorFicha.valueOf(texto);
+        } catch (IllegalArgumentException | NullPointerException e) {
+            return null;
         }
-    }
-
-    @Override
-    public void peerConectado(String direccion) {
-        reenviarTodo();
-    }
-
-    @Override
-    public void peerDesconectado(String direccion) {
-    }
-
-    private void reenviarTodo() {
-        conocidos.values().forEach(peer::difundir);
     }
 }

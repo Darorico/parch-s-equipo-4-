@@ -1,9 +1,18 @@
 package mx.itson.parchis.partida;
 
+import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import mx.itson.parchis.dtos.ColorFicha;
 
+/**
+ * Reglas de una partida: turnos, tiradas y movimientos.
+ *
+ * CU-04 Abandonar partida: el jugador que abandona (o se desconecta) sale de la partida.
+ * Sus fichas se quitan del tablero y su turno se salta desde ese momento. Si solo queda
+ * un jugador, ese jugador gana.
+ */
 final class Partida {
 
     static final int MAXIMO_SEISES_SEGUIDOS = 3;
@@ -15,6 +24,8 @@ final class Partida {
     private Integer valorDado;
     private int seisesSeguidos;
     private ColorFicha ganador;
+    /** CU-04: jugadores que abandonaron la partida. */
+    private final Set<ColorFicha> abandonaron = EnumSet.noneOf(ColorFicha.class);
 
     Partida(List<ColorFicha> ordenTurnos) {
         if (ordenTurnos.size() < 2 || ordenTurnos.size() > 4) {
@@ -53,6 +64,42 @@ final class Partida {
 
     boolean terminada() {
         return ganador != null;
+    }
+
+    /** El jugador esta en la partida y no la ha abandonado. */
+    boolean sigueJugando(ColorFicha color) {
+        return ordenTurnos.contains(color) && !abandonaron.contains(color);
+    }
+
+    /** CU-04: jugadores que abandonaron, en el orden de los turnos. */
+    List<ColorFicha> getAbandonaron() {
+        return ordenTurnos.stream().filter(abandonaron::contains).toList();
+    }
+
+    /**
+     * CU-04 Abandonar partida: quita al jugador de la partida.
+     * Sus fichas salen del tablero y ya no le toca turno. Si era su turno, el turno pasa al
+     * siguiente (aunque hubiera sacado 6). Si solo queda un jugador, ese jugador gana.
+     *
+     * @return true si el jugador salio en esta llamada; false si ya no estaba o la partida ya termino
+     */
+    boolean abandonar(ColorFicha jugador) {
+        if (terminada() || !sigueJugando(jugador)) {
+            return false;
+        }
+        boolean eraSuTurno = jugador == getJugadorEnTurno();
+        abandonaron.add(jugador);
+        tablero.quitarFichas(jugador);
+        List<ColorFicha> quedan = ordenTurnos.stream().filter(this::sigueJugando).toList();
+        if (quedan.size() == 1) {
+            valorDado = null;
+            ganador = quedan.get(0);
+            turno = ordenTurnos.indexOf(ganador);
+        } else if (eraSuTurno) {
+            valorDado = null;
+            pasarTurno();
+        }
+        return true;
     }
 
     List<Ficha> lanzarDado(ColorFicha jugador, int valor) {
@@ -110,8 +157,15 @@ final class Partida {
     private void terminarTirada(int valor) {
         boolean repite = valor == VALOR_PARA_REPETIR && seisesSeguidos < MAXIMO_SEISES_SEGUIDOS;
         if (!repite) {
-            turno = (turno + 1) % ordenTurnos.size();
-            seisesSeguidos = 0;
+            pasarTurno();
         }
+    }
+
+    /** El turno pasa al siguiente jugador que no haya abandonado. */
+    private void pasarTurno() {
+        seisesSeguidos = 0;
+        do {
+            turno = (turno + 1) % ordenTurnos.size();
+        } while (abandonaron.contains(ordenTurnos.get(turno)));
     }
 }

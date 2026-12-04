@@ -1,6 +1,5 @@
 package mx.itson.parchis.sala;
 
-import java.io.IOException;
 import java.security.SecureRandom;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -12,7 +11,7 @@ import mx.itson.parchis.dtos.JugadorDTO;
 import mx.itson.parchis.interfaces.IFachadaSala;
 import mx.itson.parchis.interfaces.SalaException;
 import mx.itson.parchis.interfaces.SalaException.Motivo;
-import mx.itson.parchis.p2p.Peer;
+import mx.itson.parchis.interfaces.comunicacion.IFachadaComunicacion;
 
 /**
  * Implementación real del subsistema Sala (CU-01 Registrar jugador).
@@ -95,20 +94,15 @@ public class FachadaSala implements IFachadaSala {
      * se difunde a los otros peers y los registros de ellos llegan a esta sala.
      * Sin llamar a este método, la sala funciona sola, sin red.
      *
-     * @param puerto puerto donde escucha este peer
-     * @param peers otros peers, con el formato ip:puerto
-     * @throws IOException si no se pudo abrir el puerto
+     * @param comunicacion subsistema de comunicacion que crea la fabrica
      */
-    public synchronized void conectarRed(int puerto, List<String> peers) throws IOException {
+    public synchronized void conectarRed(IFachadaComunicacion comunicacion) {
         if (red != null) {
             throw new IllegalStateException("La sala ya está conectada a la red.");
         }
-        SincronizadorSala nueva = new SincronizadorSala(this, idPeer);
+        red = new SincronizadorSala(this, comunicacion);
         // Los registros hechos antes de conectarse también se comparten con los demás peers.
-        nueva.conocer(sala.getSolicitudes());
-        nueva.conocerListos(sala.getListos());
-        nueva.iniciar(puerto, peers);
-        red = nueva;
+        red.iniciar(sala.getSolicitudes(), sala.getListos());
     }
 
     /**
@@ -201,13 +195,12 @@ public class FachadaSala implements IFachadaSala {
         }
     }
 
-    public synchronized Peer getPeer() {
-        return red == null ? null : red.getPeer();
-    }
-
-    /** Puerto donde escucha este peer (para las pruebas). */
-    synchronized int getPuertoRed() {
-        return red.getPuerto();
+    /**
+     * Subsistema de comunicacion con el que esta conectada la sala; la fabrica se lo pasa
+     * a la partida para que use la misma red. null si la sala funciona sin red.
+     */
+    public synchronized IFachadaComunicacion getComunicacion() {
+        return red == null ? null : red.getRed();
     }
 
     /** Cierra las conexiones con los demás peers (para las pruebas). */

@@ -2,11 +2,16 @@ package mx.itson.parchis.partida;
 
 import mx.itson.parchis.dtos.ColorFicha;
 
+/**
+ * Evento numerado de la partida. Todos los peers aplican los eventos en el orden de su numero.
+ * Solo el jugador en turno crea eventos numerados, asi nunca hay dos con el mismo numero.
+ * CU-04: ABANDONO quita a un jugador (color) de la partida; lo crea quien lleva el turno.
+ */
 record EventoPartida(int numero, String tipo, ColorFicha color, int valor) {
 
     static final String DADO = "DADO";
     static final String MOVER = "MOVER";
-    static final String PEDIR_EVENTOS = "PARTIDA;PEDIR";
+    static final String ABANDONO = "ABANDONO";
 
     private static final String PREFIJO = "PARTIDA";
     private static final String SEPARADOR = ";";
@@ -21,7 +26,7 @@ record EventoPartida(int numero, String tipo, ColorFicha color, int valor) {
         }
         String[] partes = texto.split(SEPARADOR);
         if (partes.length != 5 || !PREFIJO.equals(partes[0])
-                || !(DADO.equals(partes[2]) || MOVER.equals(partes[2]))) {
+                || !(DADO.equals(partes[2]) || MOVER.equals(partes[2]) || ABANDONO.equals(partes[2]))) {
             return null;
         }
         try {

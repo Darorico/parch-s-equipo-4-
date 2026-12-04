@@ -29,6 +29,12 @@
             <artifactId>Partida</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <!-- Subsistema de comunicacion (P2P): solo las fabricas conocen su implementacion. -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>ComunicacionP2P</artifactId>
+            <version>${project.version}</version>
+        </dependency>
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>

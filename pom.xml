@@ -21,6 +21,7 @@
         <module>Partida</module>
         <module>FabricarSala</module>
         <module>PresentacionSala</module>
+        <module>InterfacesComunicacion</module>
         <module>ComunicacionP2P</module>
     </modules>
 
@@ -70,6 +71,11 @@
             <dependency>
                 <groupId>mx.itson.parchis</groupId>
                 <artifactId>FabricarSala</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>mx.itson.parchis</groupId>
+                <artifactId>InterfacesComunicacion</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>

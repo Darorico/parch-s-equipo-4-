@@ -13,4 +13,13 @@ public interface IReceptorMensajes {
 
     /** Un peer se desconectó (direccion = IP:puerto). */
     void peerDesconectado(String direccion);
+
+    /**
+     * CU-04: ya no queda ninguna conexion directa con el peer de ese nombre (cerro la aplicacion
+     * o se perdio la red). No se avisa cuando es este peer el que se detiene.
+     *
+     * @param nombre nombre del peer que se fue (el que viaja como remitente de sus mensajes)
+     */
+    default void peerSalio(String nombre) {
+    }
 }

@@ -17,11 +17,19 @@ import java.util.concurrent.CopyOnWriteArrayList;
  */
 public class Peer {
 
+    /**
+     * Primer mensaje de cada conexion: le dice al otro lado como se llama este peer.
+     * Asi, cuando la conexion se cae, se sabe que peer se fue (CU-04). No se entrega a los receptores.
+     */
+    static final String SALUDO = "P2P;HOLA";
+
     private final String nombre;
     private final int puerto;
     private final List<IReceptorMensajes> receptores = new CopyOnWriteArrayList<>();
     private final List<Conexion> conexiones = new CopyOnWriteArrayList<>();
     private ServerSocket servidor;
+    /** true desde que se llama a detener(): ya no se avisa que los demas se fueron. */
+    private volatile boolean detenido;
 
     public Peer(String nombre, int puerto, IReceptorMensajes receptor) {
         this.nombre = nombre;
@@ -54,6 +62,24 @@ public class Peer {
         }
     }
 
+    /**
+     * Envia un mensaje solo al peer de esa conexion (por ejemplo, el historial al que se acaba de conectar).
+     *
+     * @param direccion la que se recibio en peerConectado
+     */
+    public void enviar(String direccion, String contenido) {
+        String linea = new Mensaje(nombre, contenido).aLinea();
+        for (Conexion c : conexiones) {
+            if (c.direccion.equals(direccion)) {
+                c.enviar(linea);
+            }
+        }
+    }
+
+    public String getNombre() {
+        return nombre;
+    }
+
     public int getNumeroPeers() {
         return conexiones.size();
     }
@@ -68,6 +94,7 @@ public class Peer {
 
     /** Cierra todas las conexiones. */
     public void detener() {
+        detenido = true;
         for (Conexion c : conexiones) {
             c.cerrar();
         }
@@ -93,6 +120,7 @@ public class Peer {
     private void agregar(Socket socket) throws IOException {
         Conexion conexion = new Conexion(socket);
         conexiones.add(conexion);
+        conexion.enviar(new Mensaje(nombre, SALUDO).aLinea());
         receptores.forEach(r -> r.peerConectado(conexion.direccion));
         Thread hilo = new Thread(conexion::leer, "p2p-" + conexion.direccion);
         hilo.setDaemon(true);
@@ -106,6 +134,8 @@ public class Peer {
         private final PrintWriter salida;
         private final BufferedReader entrada;
         private final String direccion;
+        /** Nombre del peer del otro lado; se conoce cuando llega su saludo. */
+        private volatile String nombreRemoto;
 
         Conexion(Socket socket) throws IOException {
             this.socket = socket;
@@ -119,6 +149,10 @@ public class Peer {
                 String linea;
                 while ((linea = entrada.readLine()) != null) {
                     Mensaje mensaje = Mensaje.deLinea(linea);
+                    if (SALUDO.equals(mensaje.getContenido())) {
+                        nombreRemoto = mensaje.getRemitente();
+                        continue;
+                    }
                     receptores.forEach(r -> r.mensajeRecibido(mensaje));
                 }
             } catch (IOException e) {
@@ -140,6 +174,12 @@ public class Peer {
                     // ya estaba cerrado
                 }
                 receptores.forEach(r -> r.peerDesconectado(direccion));
+                String quien = nombreRemoto;
+                boolean sigueConectado = quien != null
+                        && conexiones.stream().anyMatch(c -> quien.equals(c.nombreRemoto));
+                if (!detenido && quien != null && !sigueConectado) {
+                    receptores.forEach(r -> r.peerSalio(quien));
+                }
             }
         }
     }

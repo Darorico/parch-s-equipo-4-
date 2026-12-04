@@ -14,6 +14,7 @@ import mx.itson.parchis.dtos.ColorFicha;
 import mx.itson.parchis.dtos.EstadoPartidaDTO;
 import mx.itson.parchis.dtos.JugadorDTO;
 import mx.itson.parchis.interfaces.partida.IFachadaPartida;
+import mx.itson.parchis.p2p.FachadaComunicacion;
 import mx.itson.parchis.sala.FachadaSala;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -26,16 +27,16 @@ class FabricaPartidaTest {
 
     @AfterEach
     void cerrar() {
-        salas.forEach(s -> s.getPeer().detener());
+        salas.forEach(s -> s.getComunicacion().detener());
     }
 
     private FachadaSala sala(FachadaSala... conectarA) throws Exception {
         FachadaSala sala = new FachadaSala(new PerfilBO(new PerfilDAOEnMemoria()));
         List<String> direcciones = new ArrayList<>();
         for (FachadaSala otra : conectarA) {
-            direcciones.add("127.0.0.1:" + otra.getPeer().getPuerto());
+            direcciones.add("127.0.0.1:" + ((FachadaComunicacion) otra.getComunicacion()).getPuerto());
         }
-        sala.conectarRed(0, direcciones);
+        sala.conectarRed(FabricaComunicacion.crear(0, direcciones));
         salas.add(sala);
         return sala;
     }

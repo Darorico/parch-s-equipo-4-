@@ -11,10 +11,12 @@ public record EstadoPartidaDTO(
         List<Integer> fichasQuePuedoMover,
         List<FichaDTO> fichas,
         ColorFicha ganador,
-        String mensaje) {
+        String mensaje,
+        List<ColorFicha> abandonaron) {
 
     public EstadoPartidaDTO {
         jugadores = List.copyOf(jugadores);
+        abandonaron = List.copyOf(abandonaron);
         fichasQuePuedoMover = List.copyOf(fichasQuePuedoMover);
         fichas = List.copyOf(fichas);
     }
@@ -25,6 +27,16 @@ public record EstadoPartidaDTO(
 
     public int fichasEnMeta(ColorFicha color) {
         return (int) fichas.stream().filter(f -> f.color() == color && f.enMeta()).count();
+    }
+
+    /** CU-04: el jugador de ese color abandono la partida. */
+    public boolean abandono(ColorFicha color) {
+        return abandonaron.contains(color);
+    }
+
+    /** CU-04: el jugador de esta computadora abandono la partida. */
+    public boolean abandoneYo() {
+        return abandono(miColor);
     }
 
     public JugadorDTO jugador(ColorFicha color) {

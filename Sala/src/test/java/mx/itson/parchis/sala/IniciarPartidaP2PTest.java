@@ -18,6 +18,7 @@ import mx.itson.parchis.daos.IPerfilDAO;
 import mx.itson.parchis.dtos.ColorFicha;
 import mx.itson.parchis.dtos.JugadorDTO;
 import mx.itson.parchis.interfaces.SalaException;
+import mx.itson.parchis.p2p.FachadaComunicacion;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -159,7 +160,7 @@ class IniciarPartidaP2PTest {
         // La PC 3 registro a Carla sin red y se conecta cuando la partida ya habia iniciado.
         FachadaSala pc3 = new FachadaSala(new PerfilBO(new PerfilDAOEnMemoria()));
         pc3.registrarJugador(new JugadorDTO("Carla", ColorFicha.VERDE, 3));
-        pc3.conectarRed(0, List.of("127.0.0.1:" + pc1.getPuertoRed()));
+        pc3.conectarRed(new FachadaComunicacion(0, List.of("127.0.0.1:" + puerto(pc1))));
         peers.add(pc3);
 
         esperar(() -> pc1.obtenerInicioPartida().equals(pc3.obtenerInicioPartida()),
@@ -176,11 +177,16 @@ class IniciarPartidaP2PTest {
         FachadaSala fachada = new FachadaSala(new PerfilBO(new PerfilDAOEnMemoria()));
         List<String> direcciones = new ArrayList<>();
         for (FachadaSala otro : conectarA) {
-            direcciones.add("127.0.0.1:" + otro.getPuertoRed());
+            direcciones.add("127.0.0.1:" + puerto(otro));
         }
-        fachada.conectarRed(0, direcciones);
+        fachada.conectarRed(new FachadaComunicacion(0, direcciones));
         peers.add(fachada);
         return fachada;
+    }
+
+    /** Puerto donde escucha la red de esa sala. */
+    private static int puerto(FachadaSala sala) {
+        return ((FachadaComunicacion) sala.getComunicacion()).getPuerto();
     }
 
     private static void esperar(BooleanSupplier condicion, String mensaje) throws InterruptedException {

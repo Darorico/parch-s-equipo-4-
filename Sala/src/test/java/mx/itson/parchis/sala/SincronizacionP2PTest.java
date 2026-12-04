@@ -16,6 +16,7 @@ import mx.itson.parchis.daos.IPerfilDAO;
 import mx.itson.parchis.dtos.ColorFicha;
 import mx.itson.parchis.dtos.JugadorDTO;
 import mx.itson.parchis.interfaces.SalaException;
+import mx.itson.parchis.p2p.FachadaComunicacion;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -114,7 +115,7 @@ class SincronizacionP2PTest {
         pc2.registrarJugador(new JugadorDTO("Carla", ColorFicha.VERDE, 4));
 
         // Al conectarse se comparten los registros y las dos aplican la misma regla.
-        pc2.conectarRed(0, List.of("127.0.0.1:" + pc1.getPuertoRed()));
+        pc2.conectarRed(new FachadaComunicacion(0, List.of("127.0.0.1:" + puerto(pc1))));
         peers.add(pc2);
 
         List<JugadorDTO> esperado = List.of(
@@ -147,11 +148,16 @@ class SincronizacionP2PTest {
         FachadaSala fachada = new FachadaSala(new PerfilBO(new PerfilDAOEnMemoria()));
         List<String> direcciones = new ArrayList<>();
         for (FachadaSala otro : conectarA) {
-            direcciones.add("127.0.0.1:" + otro.getPuertoRed());
+            direcciones.add("127.0.0.1:" + puerto(otro));
         }
-        fachada.conectarRed(0, direcciones);
+        fachada.conectarRed(new FachadaComunicacion(0, direcciones));
         peers.add(fachada);
         return fachada;
+    }
+
+    /** Puerto donde escucha la red de esa sala. */
+    private static int puerto(FachadaSala sala) {
+        return ((FachadaComunicacion) sala.getComunicacion()).getPuerto();
     }
 
     private static void esperar(BooleanSupplier condicion, String mensaje) throws InterruptedException {

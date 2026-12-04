@@ -17,9 +17,7 @@ import mx.itson.parchis.dtos.EstadoPartidaDTO;
 import mx.itson.parchis.dtos.FichaDTO;
 import mx.itson.parchis.dtos.JugadorDTO;
 import mx.itson.parchis.interfaces.partida.PartidaException;
-import mx.itson.parchis.p2p.IReceptorMensajes;
-import mx.itson.parchis.p2p.Mensaje;
-import mx.itson.parchis.p2p.Peer;
+import mx.itson.parchis.p2p.FachadaComunicacion;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -30,11 +28,11 @@ class FachadaPartidaTest {
             new JugadorDTO("Ana", ColorFicha.ROJO, 1),
             new JugadorDTO("Beto", ColorFicha.VERDE, 2));
 
-    private final List<Peer> peers = new ArrayList<>();
+    private final List<FachadaComunicacion> peers = new ArrayList<>();
 
     @AfterEach
     void cerrar() {
-        peers.forEach(Peer::detener);
+        peers.forEach(FachadaComunicacion::detener);
     }
 
     private static IntSupplier dado(Integer... valores) {
@@ -49,21 +47,13 @@ class FachadaPartidaTest {
                 .orElseThrow();
     }
 
-    private Peer peer() throws IOException {
-        Peer peer = new Peer("p" + peers.size(), 0, new IReceptorMensajes() {
-            @Override
-            public void mensajeRecibido(Mensaje mensaje) {
-            }
-
-            @Override
-            public void peerConectado(String direccion) {
-            }
-
-            @Override
-            public void peerDesconectado(String direccion) {
-            }
-        });
-        peer.iniciar();
+    /** Una computadora en un puerto libre, conectada a las indicadas. */
+    private FachadaComunicacion peer(FachadaComunicacion... conectarA) throws IOException {
+        List<String> direcciones = new ArrayList<>();
+        for (FachadaComunicacion otra : conectarA) {
+            direcciones.add("localhost:" + otra.getPuerto());
+        }
+        FachadaComunicacion peer = new FachadaComunicacion(0, direcciones);
         peers.add(peer);
         return peer;
     }
@@ -130,9 +120,8 @@ class FachadaPartidaTest {
 
     @Test
     void laTiradaYElMovimientoLleganALaOtraComputadora() throws Exception {
-        Peer pc1 = peer();
-        Peer pc2 = peer();
-        pc2.conectar("localhost", pc1.getPuerto());
+        FachadaComunicacion pc1 = peer();
+        FachadaComunicacion pc2 = peer(pc1);
         FachadaPartida ana = new FachadaPartida(ORDEN, ColorFicha.ROJO, dado(5));
         FachadaPartida beto = new FachadaPartida(ORDEN, ColorFicha.VERDE, dado(3));
         ana.conectarRed(pc1);
@@ -153,9 +142,8 @@ class FachadaPartidaTest {
 
     @Test
     void quienAbreElTableroTardeRecibeLoQueYaSeJugo() throws Exception {
-        Peer pc1 = peer();
-        Peer pc2 = peer();
-        pc2.conectar("localhost", pc1.getPuerto());
+        FachadaComunicacion pc1 = peer();
+        FachadaComunicacion pc2 = peer(pc1);
         FachadaPartida ana = new FachadaPartida(ORDEN, ColorFicha.ROJO, dado(5));
         ana.conectarRed(pc1);
         ana.lanzarDado();

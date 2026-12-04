@@ -1,184 +1,122 @@
 package mx.itson.parchis.sala;
 
-import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.logging.Level;
 import java.util.logging.Logger;
-import mx.itson.parchis.p2p.IReceptorMensajes;
-import mx.itson.parchis.p2p.Mensaje;
-import mx.itson.parchis.p2p.Peer;
+import mx.itson.parchis.interfaces.comunicacion.Evento;
+import mx.itson.parchis.interfaces.comunicacion.IFachadaComunicacion;
+import mx.itson.parchis.interfaces.comunicacion.IOyenteEventos;
 
 /**
- * Une el subsistema Sala con la red P2P (estilo de arquitectura del equipo).
+ * Une el subsistema Sala con el subsistema de comunicacion (estilo P2P).
  *
  * <ul>
- *   <li>Cuando un jugador se registra en este peer, su registro se difunde a los demás.</li>
- *   <li>Cuando llega un registro nuevo de otro peer, se aplica a la sala local y se reenvía,
- *       así llega a todos aunque no estén conectados directamente entre sí.</li>
- *   <li>Cuando se conecta un peer (por ejemplo, uno que arrancó tarde), se le mandan
- *       todos los registros conocidos para que su sala quede igual.</li>
- *   <li>CU-02: igual que los registros viajan las confirmaciones "Listo" (LISTO) y el aviso
- *       de que la partida inicio (INICIO), asi todos los peers arrancan la misma partida.</li>
+ *   <li>Cuando un jugador se registra en este peer, su registro se publica a los demas.</li>
+ *   <li>Cuando llega un registro de otro peer, se aplica a la sala local.</li>
+ *   <li>CU-02: igual viajan las confirmaciones "Listo" y el aviso de que la partida inicio,
+ *       asi todos los peers arrancan la misma partida.</li>
  * </ul>
  *
- * Cada registro se procesa una sola vez: los repetidos (por el reenvío) se ignoran.
- * Es interna del subsistema: la presentación no sabe que existe.
+ * El reenvio, los repetidos y el historial para el que llega tarde ya no se hacen aqui:
+ * los resuelve IFachadaComunicacion para todos los eventos. Aun asi, cada registro y cada
+ * confirmacion se aplica una sola vez aunque llegue en dos eventos distintos.
+ * Es interna del subsistema: la presentacion no sabe que existe.
  */
-final class SincronizadorSala implements IReceptorMensajes {
+final class SincronizadorSala implements IOyenteEventos {
 
     private static final Logger LOG = Logger.getLogger(SincronizadorSala.class.getName());
 
+    /** Tipos de evento de la sala. */
+    static final String REGISTRO = "SALA_REGISTRO";
+    static final String LISTO = "SALA_LISTO";
+    static final String INICIO = "SALA_INICIO";
+
     private final FachadaSala fachada;
-    /** Identifica a este peer en la red. */
-    private final String id;
+    private final IFachadaComunicacion red;
     /** Todos los registros que este peer ya conoce (propios y recibidos). */
     private final Set<RegistroRed> conocidos = ConcurrentHashMap.newKeySet();
     /** CU-02: confirmaciones "Listo" que este peer ya conoce (propias y recibidas). */
     private final Set<ListoRed> listosConocidos = ConcurrentHashMap.newKeySet();
     /** CU-02: aviso de inicio de la partida, cuando ya se conoce. */
     private final AtomicReference<InicioRed> inicioConocido = new AtomicReference<>();
-    private Peer peer;
 
-    SincronizadorSala(FachadaSala fachada, String id) {
+    SincronizadorSala(FachadaSala fachada, IFachadaComunicacion red) {
         this.fachada = fachada;
-        this.id = id;
-    }
-
-    /** Registra como conocidos los jugadores que ya estaban en la sala antes de conectarse. */
-    void conocer(List<Jugador> jugadores) {
-        for (Jugador j : jugadores) {
-            conocidos.add(RegistroRed.de(j));
-        }
+        this.red = red;
     }
 
     /**
-     * Abre el puerto de este peer y se conecta a los peers indicados.
-     * Si un peer todavía no está corriendo no es error: cuando arranque,
-     * él se conectará a este (si lo tiene en su lista).
-     *
-     * @param puerto puerto donde escucha este peer (0 = uno libre)
-     * @param direcciones otros peers, con el formato ip:puerto
-     * @throws IOException si no se pudo abrir el puerto
+     * Publica lo que ya habia en la sala antes de conectarse y empieza a escuchar a los demas.
      */
-    void iniciar(int puerto, List<String> direcciones) throws IOException {
-        peer = new Peer(id, puerto, this);
-        peer.iniciar();
-        LOG.info(() -> "Peer " + id + " escuchando en el puerto " + peer.getPuerto());
-        for (String direccion : direcciones) {
-            conectar(direccion);
+    void iniciar(List<Jugador> solicitudes, Map<String, Integer> listos) {
+        for (Jugador j : solicitudes) {
+            difundirLocal(j);
         }
+        listos.forEach((nombre, numero) -> difundirListo(new ListoRed(nombre, numero)));
+        red.suscribir(REGISTRO, this);
+        red.suscribir(LISTO, this);
+        red.suscribir(INICIO, this);
     }
 
-    private void conectar(String direccion) {
-        int i = direccion.lastIndexOf(':');
-        if (i <= 0) {
-            LOG.warning(() -> "Dirección de peer inválida (se esperaba ip:puerto): " + direccion);
-            return;
-        }
-        try {
-            peer.conectar(direccion.substring(0, i).trim(), Integer.parseInt(direccion.substring(i + 1).trim()));
-        } catch (IOException | NumberFormatException e) {
-            LOG.log(Level.WARNING, "No se pudo conectar con " + direccion
-                    + "; se conectará cuando ese peer arranque.", e);
-        }
-    }
-
-    /** Difunde a los demás peers un jugador que se acaba de registrar aquí. */
+    /** Publica a los demas peers un jugador que se acaba de registrar aqui. */
     void difundirLocal(Jugador jugador) {
         RegistroRed registro = RegistroRed.de(jugador);
-        conocidos.add(registro);
-        peer.difundir(registro.aTexto());
+        if (conocidos.add(registro)) {
+            red.publicar(REGISTRO, registro.aTexto());
+        }
     }
 
-    /** CU-02: registra como conocidas las confirmaciones que ya habia antes de conectarse. */
-    void conocerListos(Map<String, Integer> listos) {
-        listos.forEach((nombre, numero) -> listosConocidos.add(new ListoRed(nombre, numero)));
-    }
-
-    /** CU-02: difunde a los demas peers la confirmacion "Listo" de un jugador de aqui. */
+    /** CU-02: publica la confirmacion "Listo" de un jugador de aqui. */
     void difundirListo(ListoRed listo) {
-        listosConocidos.add(listo);
-        peer.difundir(listo.aTexto());
+        if (listosConocidos.add(listo)) {
+            red.publicar(LISTO, listo.aTexto());
+        }
     }
 
     /** CU-02: avisa a los demas peers que la partida inicio y con que orden de turnos. */
     void difundirInicio(InicioRed inicio) {
         if (inicioConocido.compareAndSet(null, inicio)) {
-            peer.difundir(inicio.aTexto());
+            red.publicar(INICIO, inicio.aTexto());
         }
     }
 
-    int getPuerto() {
-        return peer.getPuerto();
-    }
-
-    Peer getPeer() {
-        return peer;
+    IFachadaComunicacion getRed() {
+        return red;
     }
 
     void detener() {
-        if (peer != null) {
-            peer.detener();
-        }
+        red.detener();
     }
 
-    // ---------- IReceptorMensajes: lo que llega de la red ----------
+    // ---------- IOyenteEventos: lo que llega de la red ----------
 
     @Override
-    public void mensajeRecibido(Mensaje mensaje) {
-        String contenido = mensaje.getContenido();
-        RegistroRed registro = RegistroRed.deTexto(contenido);
-        if (registro != null) {
-            if (conocidos.add(registro)) {
-                // Es nuevo: se aplica aquí y se reenvía para que llegue a todos los peers.
-                fachada.aplicarRegistroRemoto(registro);
-                peer.difundir(registro.aTexto());
+    public void eventoRecibido(Evento evento) {
+        switch (evento.tipo()) {
+            case REGISTRO -> {
+                RegistroRed registro = RegistroRed.deTexto(evento.datos());
+                if (registro != null && conocidos.add(registro)) {
+                    fachada.aplicarRegistroRemoto(registro);
+                }
             }
-            return;
-        }
-        ListoRed listo = ListoRed.deTexto(contenido);
-        if (listo != null) {
-            if (listosConocidos.add(listo)) {
-                // CU-02: confirmacion nueva; se aplica aqui y se reenvia.
-                fachada.aplicarListoRemoto(listo);
-                peer.difundir(listo.aTexto());
+            case LISTO -> {
+                ListoRed listo = ListoRed.deTexto(evento.datos());
+                if (listo != null && listosConocidos.add(listo)) {
+                    fachada.aplicarListoRemoto(listo);
+                }
             }
-            return;
-        }
-        InicioRed inicio = InicioRed.deTexto(contenido);
-        if (inicio != null) {
-            // CU-02: si este peer aun no iniciaba, se queda con el inicio del aviso y lo reenvia.
-            fachada.aplicarInicioRemoto(inicio);
-            if (inicioConocido.compareAndSet(null, inicio)) {
-                peer.difundir(inicio.aTexto());
+            case INICIO -> {
+                InicioRed inicio = InicioRed.deTexto(evento.datos());
+                if (inicio != null) {
+                    // Si este peer aun no iniciaba, se queda con el inicio del aviso.
+                    inicioConocido.compareAndSet(null, inicio);
+                    fachada.aplicarInicioRemoto(inicio);
+                }
             }
-            return;
+            default -> LOG.fine(() -> "Evento ignorado: " + evento);
         }
-        LOG.fine(() -> "Mensaje ignorado: " + mensaje);
-    }
-
-    @Override
-    public void peerConectado(String direccion) {
-        LOG.info(() -> "Peer conectado: " + direccion);
-        // Al recién llegado se le pasa todo lo que ya se conoce; los demás lo ignoran por repetido.
-        for (RegistroRed registro : conocidos) {
-            peer.difundir(registro.aTexto());
-        }
-        for (ListoRed listo : listosConocidos) {
-            peer.difundir(listo.aTexto());
-        }
-        InicioRed inicio = inicioConocido.get();
-        if (inicio != null) {
-            peer.difundir(inicio.aTexto());
-        }
-    }
-
-    @Override
-    public void peerDesconectado(String direccion) {
-        LOG.info(() -> "Peer desconectado: " + direccion);
     }
 }
